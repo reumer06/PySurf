@@ -23,37 +23,47 @@ class Player:
     def draw(self, screen):
         screen.blit(self.fish, (self.rect.x, self.rect.y))
     
-    def update(self, dx, dy):
+    def update(self, dx, dy, screen_width, screen_height):
         if dx != 0 and dy != 0:
             dx = dx / math.sqrt(2)
             dy = dy / math.sqrt(2)
         
         self.rect.x += dx
         self.rect.y += dy
+        
+        if self.rect.x < 0:
+            self.rect.x = 0
+        if self.rect.x + self.rect.width > screen_width:
+            self.rect.x = screen_width - self.rect.width
+        if self.rect.y < 0:
+            self.rect.y = 0
+        if self.rect.y + self.rect.height > screen_height:
+            self.rect.y = screen_height - self.rect.height
 
 class Game:
     def __init__(self):
         pygame.init()
-        self.WINDOW_WIDTH = 1000
-        self.WINDOW_HEIGHT = 600
+        self.WINDOW_WIDTH = 1280
+        self.WINDOW_HEIGHT = 720
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
         pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
         self.running = True
         
-        self.background = Background(       
+        self.background = Background(
             [join('resources', 'ski', 'bg.png'), join('resources', 'surf', 'bg.png')],
             self.WINDOW_WIDTH, self.WINDOW_HEIGHT
         )
         self.player = Player(
             join('resources', 'ski', 'player.png'),
             sprite_x=0,
-            sprite_y=768,
+            sprite_y=704,
             width=64,
             height=64,
-            start_x=self.WINDOW_WIDTH / 2,
-            start_y=self.WINDOW_HEIGHT / 2
+            start_x= self.WINDOW_WIDTH / 2 ,
+            start_y=50
         )
+    
     def run(self):
         while self.running:
             for event in pygame.event.get():
@@ -70,7 +80,8 @@ class Game:
                 dy = -5
             if keys[pygame.K_s]:
                 dy = 5
-            self.player.update(dx, dy)
+            
+            self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT)
             
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
