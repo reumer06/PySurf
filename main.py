@@ -1,32 +1,80 @@
 import pygame
 from os.path import join
+import math
+
+class Background:
+    def __init__(self, image_paths, screen_width, screen_height):
+        self.screen_width = screen_width
+        self.screen_height = screen_height
+        self.background = pygame.transform.scale(pygame.image.load(image_paths[0]).convert_alpha(), (self.screen_width, self.screen_height))
+        self.background1 = pygame.transform.scale(pygame.image.load(image_paths[1]).convert_alpha(), (self.screen_width, self.screen_height))
+    
+    def draw(self, screen):
+        screen.blit(self.background, (0, 0))
+        screen.blit(self.background1, (0, 0))
+
+class Player:
+    def __init__(self, image_path, sprite_x, sprite_y, width, height, start_x=400, start_y=300):
+        self.image = pygame.image.load(image_path).convert_alpha()
+        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.fish = self.image.subsurface(self.sprite_rect)
+        self.rect = pygame.Rect(start_x, start_y, width, height)
+    
+    def draw(self, screen):
+        screen.blit(self.fish, (self.rect.x, self.rect.y))
+    
+    def update(self, dx, dy):
+        if dx != 0 and dy != 0:
+            dx = dx / math.sqrt(2)
+            dy = dy / math.sqrt(2)
+        
+        self.rect.x += dx
+        self.rect.y += dy
 
 class Game:
     def __init__(self):
         pygame.init()
         self.WINDOW_WIDTH = 1000
         self.WINDOW_HEIGHT = 600
-        self.clock = pygame.time.Clock()
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
         pygame.display.set_caption('Flash Fish')
+        self.clock = pygame.time.Clock()
         self.running = True
         
-        image = pygame.image.load(join('resources', 'ski', 'bg.png')).convert_alpha()
-        image1 = pygame.image.load(join('resources', 'surf', 'bg.png')).convert_alpha()
-        
-        self.background = pygame.transform.scale(image, (self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
-        self.background1 = pygame.transform.scale(image1, (self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
-    
+        self.background = Background(       
+            [join('resources', 'ski', 'bg.png'), join('resources', 'surf', 'bg.png')],
+            self.WINDOW_WIDTH, self.WINDOW_HEIGHT
+        )
+        self.player = Player(
+            join('resources', 'ski', 'player.png'),
+            sprite_x=0,
+            sprite_y=768,
+            width=64,
+            height=64,
+            start_x=self.WINDOW_WIDTH / 2,
+            start_y=self.WINDOW_HEIGHT / 2
+        )
     def run(self):
         while self.running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
             
-            self.screen.fill("#08c2df")
-            self.screen.blit(self.background, (0, 0))
-            self.screen.blit(self.background1, (0, 0))
+            keys = pygame.key.get_pressed()
+            dx, dy = 0, 0
+            if keys[pygame.K_a]:
+                dx = -5
+            if keys[pygame.K_d]:
+                dx = 5
+            if keys[pygame.K_w]:
+                dy = -5
+            if keys[pygame.K_s]:
+                dy = 5
+            self.player.update(dx, dy)
             
+            self.screen.fill("#08c2df")
+            self.background.draw(self.screen)
+            self.player.draw(self.screen)
             pygame.display.flip()
             self.clock.tick(60)
         
