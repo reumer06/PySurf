@@ -15,7 +15,7 @@ class Background:
         screen.blit(self.background, (0, 0))
 
 class Player:
-    def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, width, height, start_x, start_y):
+    def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
         
         self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
@@ -24,15 +24,20 @@ class Player:
         self.sprite_rect2 = pygame.Rect(sprite_x2, sprite_y2, width, height)
         self.fish2 = self.image.subsurface(self.sprite_rect2)
         
+        self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
+        self.fish3 = self.image.subsurface(self.sprite_rect3)
+        
         self.current_fish = self.fish
         self.rect = pygame.Rect(start_x, start_y, width, height)
    
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
    
-    def update(self, dx, dy, screen_width, screen_height, moving_left):
+    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right):
         if moving_left:
             self.current_fish = self.fish2
+        elif moving_right:
+            self.current_fish = self.fish3
         else:
             self.current_fish = self.fish
         
@@ -68,10 +73,12 @@ class Game:
         )
         self.player = Player(
             join('resources', 'ski', 'player.png'),
-            sprite_x=512,
+            sprite_x=0,
             sprite_y=704,
             sprite_x2=64,
             sprite_y2=704,
+            sprite_x3=320,
+            sprite_y3=704,
             width=64,
             height=64,
             start_x=self.WINDOW_WIDTH / 2,
@@ -87,18 +94,20 @@ class Game:
             keys = pygame.key.get_pressed()
             dx, dy = 0, 0
             moving_left = False
+            moving_right = False
             
             if keys[pygame.K_a]:
                 dx = -5
                 moving_left = True
             if keys[pygame.K_d]:
                 dx = 5
+                moving_right = True
             if keys[pygame.K_w]:
                 dy = -5
             if keys[pygame.K_s]:
                 dy = 5
            
-            self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left)
+            self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
