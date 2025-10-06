@@ -1,6 +1,7 @@
 import pygame
 from os.path import join
 import math
+import random
 
 class Background:
     def __init__(self, image_path, screen_width, screen_height):
@@ -8,7 +9,7 @@ class Background:
         self.screen_height = screen_height
         self.background = pygame.transform.scale(
             pygame.image.load(image_path).convert_alpha(),
-            (self.screen_width * 3, self.screen_height * 3)  # Make background 3x larger
+            (self.screen_width * 3, self.screen_height * 3)
         )
         self.offset_x = 0
         self.offset_y = 0
@@ -16,16 +17,29 @@ class Background:
         self.max_offset_y = self.background.get_height() - screen_height
    
     def update(self, dx, dy):
-        """Update background position based on player movement"""
         self.offset_x += dx
         self.offset_y += dy
         
-        # Clamp offsets to keep background within bounds
         self.offset_x = max(0, min(self.offset_x, self.max_offset_x))
         self.offset_y = max(0, min(self.offset_y, self.max_offset_y))
    
     def draw(self, screen):
         screen.blit(self.background, (-self.offset_x, -self.offset_y))
+
+class Object:
+    def __init__(self, image_path, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.image = pygame.image.load(image_path).convert_alpha()
+        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.one = self.image.subsurface(self.sprite_rect)
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = width
+        self.height = height
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.one, (screen_x, screen_y))
 
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
@@ -60,19 +74,15 @@ class Player:
             dx = dx / math.sqrt(2)
             dy = dy / math.sqrt(2)
        
-        # Update world position
         self.world_x += dx
         self.world_y += dy
         
-        # Keep player centered on screen (or use threshold for scrolling)
-        # Player stays in center third of screen
         edge_threshold_x = screen_width // 3
         edge_threshold_y = screen_height // 3
         
         scroll_dx = 0
         scroll_dy = 0
         
-        # Check if player is getting close to edges and needs scrolling
         if self.rect.x < edge_threshold_x and dx < 0:
             scroll_dx = dx
             self.rect.x = max(0, self.rect.x)
@@ -91,7 +101,6 @@ class Player:
         else:
             self.rect.y += dy
        
-        # Keep player within screen bounds
         if self.rect.x < 0:
             self.rect.x = 0
         if self.rect.x + self.rect.width > screen_width:
@@ -130,6 +139,29 @@ class Game:
             start_x=self.WINDOW_WIDTH / 2,
             start_y=50
         )
+        
+        self.objects = []
+        world_width = self.WINDOW_WIDTH * 3
+        world_height = self.WINDOW_HEIGHT * 3
+        num_objects = 20
+        
+        for i in range(num_objects):
+            grid_x = random.randint(0, 5)
+            grid_y = random.randint(0, 5)
+            
+            world_x = grid_x * (world_width // 6) + random.randint(-100, 100)
+            world_y = grid_y * (world_height // 6) + random.randint(-100, 100)
+            
+            obj = Object(
+                join('resources', 'surf', 'objects.png'),
+                sprite_x=128,
+                sprite_y=64,
+                width=64,
+                height=64,
+                world_x=world_x,
+                world_y=world_y
+            )
+            self.objects.append(obj)
    
     def run(self):
         while self.running:
@@ -158,6 +190,10 @@ class Game:
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
+            
+            for obj in self.objects:
+                obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
+            
             self.player.draw(self.screen)
             pygame.display.flip()
             self.clock.tick(60)
