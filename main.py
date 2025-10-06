@@ -142,29 +142,39 @@ class Game:
             start_y=50
         )
         
-        self.objects = []
-        world_width = self.WINDOW_WIDTH * 3
-        world_height = self.WINDOW_HEIGHT * 3
-        num_objects = 20
-        
-        for i in range(num_objects):
-            grid_x = random.randint(0, 5)
-            grid_y = random.randint(0, 5)
-            
-            world_x = grid_x * (world_width // 6) + random.randint(-100, 100)
-            world_y = grid_y * (world_height // 6) + random.randint(-100, 100)
-            
-            obj = Object(
-                join('resources', 'surf', 'objects.png'),
-                sprite_x=128,
-                sprite_y=64,
-                width=64,
-                height=64,
-                world_x=world_x,
-                world_y=world_y
-            )
-            self.objects.append(obj)
+        self.objects = {}
+        self.object_spacing = 200
+        self.spawn_radius = 2000
+        random.seed(42)
    
+    def spawn_objects_around_player(self):
+        player_grid_x = int(self.player.world_x // self.object_spacing)
+        player_grid_y = int(self.player.world_y // self.object_spacing)
+        
+        spawn_range = int(self.spawn_radius // self.object_spacing)
+        
+        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
+            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
+                grid_key = (grid_x, grid_y)
+                
+                if grid_key not in self.objects:
+                    random.seed(hash(grid_key) % 2147483647)
+                    
+                    if random.random() < 0.3:
+                        world_x = grid_x * self.object_spacing + random.randint(-50, 50)
+                        world_y = grid_y * self.object_spacing + random.randint(-50, 50)
+                        
+                        obj = Object(
+                            join('resources', 'surf', 'objects.png'),
+                            sprite_x=128,
+                            sprite_y=64,
+                            width=64,
+                            height=64,
+                            world_x=world_x,
+                            world_y=world_y
+                        )
+                        self.objects[grid_key] = obj
+    
     def run(self):
         while self.running:
             for event in pygame.event.get():
@@ -189,11 +199,13 @@ class Game:
            
             scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
             self.background.update(scroll_dx, scroll_dy)
+            
+            self.spawn_objects_around_player()
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
             
-            for obj in self.objects:
+            for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
             
             self.player.draw(self.screen)
