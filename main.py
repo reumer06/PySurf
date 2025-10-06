@@ -8,11 +8,24 @@ class Background:
         self.screen_height = screen_height
         self.background = pygame.transform.scale(
             pygame.image.load(image_path).convert_alpha(),
-            (self.screen_width, self.screen_height)
+            (self.screen_width * 3, self.screen_height * 3)  # Make background 3x larger
         )
+        self.offset_x = 0
+        self.offset_y = 0
+        self.max_offset_x = self.background.get_width() - screen_width
+        self.max_offset_y = self.background.get_height() - screen_height
+   
+    def update(self, dx, dy):
+        """Update background position based on player movement"""
+        self.offset_x += dx
+        self.offset_y += dy
+        
+        # Clamp offsets to keep background within bounds
+        self.offset_x = max(0, min(self.offset_x, self.max_offset_x))
+        self.offset_y = max(0, min(self.offset_y, self.max_offset_y))
    
     def draw(self, screen):
-        screen.blit(self.background, (0, 0))
+        screen.blit(self.background, (-self.offset_x, -self.offset_y))
 
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
@@ -29,6 +42,8 @@ class Player:
         
         self.current_fish = self.fish
         self.rect = pygame.Rect(start_x, start_y, width, height)
+        self.world_x = start_x
+        self.world_y = start_y
    
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
@@ -45,9 +60,38 @@ class Player:
             dx = dx / math.sqrt(2)
             dy = dy / math.sqrt(2)
        
-        self.rect.x += dx
-        self.rect.y += dy
+        # Update world position
+        self.world_x += dx
+        self.world_y += dy
+        
+        # Keep player centered on screen (or use threshold for scrolling)
+        # Player stays in center third of screen
+        edge_threshold_x = screen_width // 3
+        edge_threshold_y = screen_height // 3
+        
+        scroll_dx = 0
+        scroll_dy = 0
+        
+        # Check if player is getting close to edges and needs scrolling
+        if self.rect.x < edge_threshold_x and dx < 0:
+            scroll_dx = dx
+            self.rect.x = max(0, self.rect.x)
+        elif self.rect.x > screen_width - edge_threshold_x and dx > 0:
+            scroll_dx = dx
+            self.rect.x = min(screen_width - self.rect.width, self.rect.x)
+        else:
+            self.rect.x += dx
+            
+        if self.rect.y < edge_threshold_y and dy < 0:
+            scroll_dy = dy
+            self.rect.y = max(0, self.rect.y)
+        elif self.rect.y > screen_height - edge_threshold_y and dy > 0:
+            scroll_dy = dy
+            self.rect.y = min(screen_height - self.rect.height, self.rect.y)
+        else:
+            self.rect.y += dy
        
+        # Keep player within screen bounds
         if self.rect.x < 0:
             self.rect.x = 0
         if self.rect.x + self.rect.width > screen_width:
@@ -56,6 +100,8 @@ class Player:
             self.rect.y = 0
         if self.rect.y + self.rect.height > screen_height:
             self.rect.y = screen_height - self.rect.height
+            
+        return scroll_dx, scroll_dy
 
 class Game:
     def __init__(self):
@@ -74,11 +120,11 @@ class Game:
         self.player = Player(
             join('resources', 'ski', 'player.png'),
             sprite_x=0,
-            sprite_y=704,
+            sprite_y=764,
             sprite_x2=64,
-            sprite_y2=704,
+            sprite_y2=764,
             sprite_x3=320,
-            sprite_y3=704,
+            sprite_y3=764,
             width=64,
             height=64,
             start_x=self.WINDOW_WIDTH / 2,
@@ -107,7 +153,8 @@ class Game:
             if keys[pygame.K_s]:
                 dy = 5
            
-            self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
+            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
+            self.background.update(scroll_dx, scroll_dy)
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
