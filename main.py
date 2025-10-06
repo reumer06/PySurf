@@ -9,22 +9,28 @@ class Background:
         self.screen_height = screen_height
         self.background = pygame.transform.scale(
             pygame.image.load(image_path).convert_alpha(),
-            (self.screen_width * 3, self.screen_height * 3)
+            (self.screen_width, self.screen_height)
         )
         self.offset_x = 0
         self.offset_y = 0
-        self.max_offset_x = self.background.get_width() - screen_width
-        self.max_offset_y = self.background.get_height() - screen_height
    
     def update(self, dx, dy):
         self.offset_x += dx
         self.offset_y += dy
-        
-        self.offset_x = max(0, min(self.offset_x, self.max_offset_x))
-        self.offset_y = max(0, min(self.offset_y, self.max_offset_y))
    
     def draw(self, screen):
-        screen.blit(self.background, (-self.offset_x, -self.offset_y))
+        bg_width = self.background.get_width()
+        bg_height = self.background.get_height()
+        
+        tile_x = int(self.offset_x // bg_width)
+        tile_y = int(self.offset_y // bg_height)
+        
+        offset_x = self.offset_x % bg_width
+        offset_y = self.offset_y % bg_height
+        
+        for y in range(-1, 3):
+            for x in range(-1, 3):
+                screen.blit(self.background, (x * bg_width - offset_x, y * bg_height - offset_y))
 
 class Object:
     def __init__(self, image_path, sprite_x, sprite_y, width, height, world_x, world_y):
@@ -85,19 +91,15 @@ class Player:
         
         if self.rect.x < edge_threshold_x and dx < 0:
             scroll_dx = dx
-            self.rect.x = max(0, self.rect.x)
         elif self.rect.x > screen_width - edge_threshold_x and dx > 0:
             scroll_dx = dx
-            self.rect.x = min(screen_width - self.rect.width, self.rect.x)
         else:
             self.rect.x += dx
             
         if self.rect.y < edge_threshold_y and dy < 0:
             scroll_dy = dy
-            self.rect.y = max(0, self.rect.y)
         elif self.rect.y > screen_height - edge_threshold_y and dy > 0:
             scroll_dy = dy
-            self.rect.y = min(screen_height - self.rect.height, self.rect.y)
         else:
             self.rect.y += dy
        
