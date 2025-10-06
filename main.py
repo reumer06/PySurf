@@ -22,21 +22,21 @@ class Background:
         bg_width = self.background.get_width()
         bg_height = self.background.get_height()
         
-        tile_x = int(self.offset_x // bg_width)
-        tile_y = int(self.offset_y // bg_height)
-        
         offset_x = self.offset_x % bg_width
         offset_y = self.offset_y % bg_height
         
-        for y in range(-1, 3):
-            for x in range(-1, 3):
-                screen.blit(self.background, (x * bg_width - offset_x, y * bg_height - offset_y))
+        screen.blit(self.background, (-offset_x, -offset_y))
+        if offset_x > 0:
+            screen.blit(self.background, (bg_width - offset_x, -offset_y))
+        if offset_y > 0:
+            screen.blit(self.background, (-offset_x, bg_height - offset_y))
+        if offset_x > 0 and offset_y > 0:
+            screen.blit(self.background, (bg_width - offset_x, bg_height - offset_y))
 
 class Object:
-    def __init__(self, image_path, sprite_x, sprite_y, width, height, world_x, world_y):
-        self.image = pygame.image.load(image_path).convert_alpha()
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
         self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-        self.one = self.image.subsurface(self.sprite_rect)
+        self.one = image.subsurface(self.sprite_rect)
         self.world_x = world_x
         self.world_y = world_y
         self.width = width
@@ -143,15 +143,32 @@ class Game:
         )
         
         self.objects = {}
-        self.object_spacing = 200
-        self.spawn_radius = 2000
+        self.object_spacing = 300
+        self.spawn_radius = 1200
+        self.last_spawn_pos = (0, 0)
+        self.spawn_threshold = 150
+        self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
         random.seed(42)
    
     def spawn_objects_around_player(self):
+        dist_moved = abs(self.player.world_x - self.last_spawn_pos[0]) + abs(self.player.world_y - self.last_spawn_pos[1])
+        
+        if dist_moved < self.spawn_threshold:
+            return
+        
+        self.last_spawn_pos = (self.player.world_x, self.player.world_y)
+        
         player_grid_x = int(self.player.world_x // self.object_spacing)
         player_grid_y = int(self.player.world_y // self.object_spacing)
         
         spawn_range = int(self.spawn_radius // self.object_spacing)
+        
+        keys_to_remove = [key for key in self.objects.keys() 
+                         if abs(key[0] - player_grid_x) > spawn_range + 2 
+                         or abs(key[1] - player_grid_y) > spawn_range + 2]
+        
+        for key in keys_to_remove:
+            del self.objects[key]
         
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
@@ -160,12 +177,12 @@ class Game:
                 if grid_key not in self.objects:
                     random.seed(hash(grid_key) % 2147483647)
                     
-                    if random.random() < 0.3:
-                        world_x = grid_x * self.object_spacing + random.randint(-50, 50)
-                        world_y = grid_y * self.object_spacing + random.randint(-50, 50)
+                    if random.random() < 0.2:
+                        world_x = grid_x * self.object_spacing + random.randint(-30, 30)
+                        world_y = grid_y * self.object_spacing + random.randint(-30, 30)
                         
                         obj = Object(
-                            join('resources', 'surf', 'objects.png'),
+                            self.object_image,
                             sprite_x=128,
                             sprite_y=64,
                             width=64,
@@ -205,8 +222,14 @@ class Game:
             self.screen.fill("#08c2df")
             self.background.draw(self.screen)
             
+            min_x = self.background.offset_x - 100
+            max_x = self.background.offset_x + self.WINDOW_WIDTH + 100
+            min_y = self.background.offset_y - 100
+            max_y = self.background.offset_y + self.WINDOW_HEIGHT + 100
+            
             for obj in self.objects.values():
-                obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
+                if min_x <= obj.world_x <= max_x and min_y <= obj.world_y <= max_y:
+                    obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
             
             self.player.draw(self.screen)
             pygame.display.flip()
