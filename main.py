@@ -13,12 +13,36 @@ class Background:
         )
         self.offset_x = 0
         self.offset_y = 0
+        
+        objects_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
+        wave_rect = pygame.Rect(1540, 0, 180, 180)
+        self.wave = objects_image.subsurface(wave_rect)
+    
+        self.waves = []  
+        self.last_wave_time = 0
+        self.wave_spawn_delay = 0.5  
+        self.max_waves = 4  
    
-    def update(self, dx, dy):
+    def update(self, dx, dy, player_world_x, player_world_y):
         self.offset_x += dx
         self.offset_y += dy
+        
+        current_time = pygame.time.get_ticks() / 1000.0  
+        if current_time - self.last_wave_time >= self.wave_spawn_delay:
+            for _ in range(4):
+                wave_x = player_world_x + random.randint(-600, 600)
+                wave_y = player_world_y + random.randint(-400, 400)
+                self.waves.append({
+                    'x': wave_x,
+                    'y': wave_y
+                })
+            
+            if len(self.waves) > 20:
+                self.waves = self.waves[-20:]
+            
+            self.last_wave_time = current_time
    
-    def draw(self, screen):
+    def draw(self, screen, player_world_x, player_world_y):
         bg_width = self.background.get_width()
         bg_height = self.background.get_height()
         
@@ -32,6 +56,11 @@ class Background:
             screen.blit(self.background, (-offset_x, bg_height - offset_y))
         if offset_x > 0 and offset_y > 0:
             screen.blit(self.background, (bg_width - offset_x, bg_height - offset_y))
+        
+        for wave in self.waves:
+            screen_x = wave['x'] - self.offset_x
+            screen_y = wave['y'] - self.offset_y
+            screen.blit(self.wave, (screen_x - 90, screen_y - 90))
 
 class Object:
     def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
@@ -215,12 +244,12 @@ class Game:
                 dy = 5
            
             scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
-            self.background.update(scroll_dx, scroll_dy)
+            self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
             
             self.spawn_objects_around_player()
            
             self.screen.fill("#08c2df")
-            self.background.draw(self.screen)
+            self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             
             min_x = self.background.offset_x - 100
             max_x = self.background.offset_x + self.WINDOW_WIDTH + 100
