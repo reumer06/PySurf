@@ -65,7 +65,7 @@ class Background:
 class Object:
     def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
         self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-        self.sprite = image.subsurface(self.sprite_rect)
+        self.one = image.subsurface(self.sprite_rect)
         self.world_x = world_x
         self.world_y = world_y
         self.width = width
@@ -74,107 +74,44 @@ class Object:
     def draw(self, screen, offset_x, offset_y):
         screen_x = self.world_x - offset_x
         screen_y = self.world_y - offset_y
-        screen.blit(self.sprite, (screen_x, screen_y))
+        screen.blit(self.one, (screen_x, screen_y))
     
-    @staticmethod
-    def create_islands(image):
-        objects = {}
-        object_spacing = 300
-        spawn_radius = 1200
-        
-        for grid_y in range(-5, 6):
-            for grid_x in range(-5, 6):
-                grid_key = (grid_x, grid_y)
-                random.seed(hash(grid_key) % 2147483647)
-                
-                if random.random() < 0.05:
-                    world_x = grid_x * object_spacing
-                    world_y = grid_y * object_spacing
-                    
-                    obj = Object(
-                        image,
-                        sprite_x=128,
-                        sprite_y=64,
-                        width=64,
-                        height=64,
-                        world_x=world_x,
-                        world_y=world_y
-                    )
-                    objects[grid_key] = obj
-        
-        return objects
+    def get_rect(self):
+        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+
+class Island:
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.island = image.subsurface(self.sprite_rect)
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = width
+        self.height = height
     
-    @staticmethod
-    def create_static_objects(image):
-        static = []
-        
-        island1 = Object(
-            image,
-            sprite_x=385,
-            sprite_y=128,
-            width=191,
-            height=124,
-            world_x=500,
-            world_y=600
-        )
-        island2 = Object(
-            image,
-            sprite_x=385,
-            sprite_y=128,
-            width=191,
-            height=124,
-            world_x=1200,
-            world_y=800
-        )
-        island3 = Object(
-            image,
-            sprite_x=385,
-            sprite_y=128,
-            width=191,
-            height=124,
-            world_x=300,
-            world_y=1500
-        )
-        
-        static.extend([island1, island2, island3])
-        
-        return static
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.island, (screen_x, screen_y))
     
-    @staticmethod
-    def create_static_objects_1(image):
-        static_1 = []
-        
-        island_1_1 = Object(
-            image,
-            sprite_x=575,
-            sprite_y=136,
-            width=190,
-            height=117,
-            world_x=800,
-            world_y=400
-        )
-        island_1_2 = Object(
-            image,
-            sprite_x=575,
-            sprite_y=136,
-            width=190,
-            height=117,
-            world_x=1500,
-            world_y=1200
-        )
-        island_1_3 = Object(
-            image,
-            sprite_x=575,
-            sprite_y=136,
-            width=190,
-            height=117,
-            world_x=100,
-            world_y=1800
-        )
-        
-        static_1.extend([island_1_1, island_1_2, island_1_3])
-        
-        return static_1
+    def get_rect(self):
+        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+
+class Island1:
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.island1 = image.subsurface(self.sprite_rect)
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = width
+        self.height = height
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.island1, (screen_x, screen_y))
+    
+    def get_rect(self):
+        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
 
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
@@ -242,6 +179,9 @@ class Player:
             self.rect.y = screen_height - self.rect.height
             
         return scroll_dx, scroll_dy
+    
+    def get_rect(self):
+        return pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
 
 class Game:
     def __init__(self):
@@ -271,19 +211,76 @@ class Game:
             start_y=50
         )
         
-        self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
-        random.seed(42)
-        
         self.objects = {}
         self.object_spacing = 300
         self.spawn_radius = 1200
         self.last_spawn_pos = (0, 0)
         self.spawn_threshold = 150
+        self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
+        random.seed(42)
         
-        self.static_objects = Object.create_static_objects(self.object_image)
-        self.static_objects_1 = Object.create_static_objects_1(self.object_image)
+        self.static_objects = []
+        self.static_objects_1 = []
+        self.init_static_objects()
    
-
+    def init_static_objects(self):
+        island1 = Island(
+            self.object_image,
+            sprite_x=385,
+            sprite_y=128,
+            width=191,
+            height=124,
+            world_x=500,
+            world_y=600
+        )
+        island2 = Island(
+            self.object_image,
+            sprite_x=385,
+            sprite_y=128,
+            width=191,
+            height=124,
+            world_x=1200,
+            world_y=800
+        )
+        island3 = Island(
+            self.object_image,
+            sprite_x=385,
+            sprite_y=128,
+            width=191,
+            height=124,
+            world_x=300,
+            world_y=1500
+        )
+        self.static_objects.extend([island1, island2, island3])
+        
+        island_1_1 = Island1(
+            self.object_image,
+            sprite_x=575,
+            sprite_y=136,
+            width=190,
+            height=117,
+            world_x=800,
+            world_y=400
+        )
+        island_1_2 = Island1(
+            self.object_image,
+            sprite_x=575,
+            sprite_y=136,
+            width=190,
+            height=117,
+            world_x=1500,
+            world_y=1200
+        )
+        island_1_3 = Island1(
+            self.object_image,
+            sprite_x=575,
+            sprite_y=136,
+            width=190,
+            height=117,
+            world_x=100,
+            world_y=1800
+        )
+        self.static_objects_1.extend([island_1_1, island_1_2, island_1_3])
    
     def spawn_objects_around_player(self):
         dist_moved = abs(self.player.world_x - self.last_spawn_pos[0]) + abs(self.player.world_y - self.last_spawn_pos[1])
@@ -327,6 +324,23 @@ class Game:
                         )
                         self.objects[grid_key] = obj
     
+    def check_collisions(self):
+        player_rect = self.player.get_rect()
+        
+        for obj in self.objects.values():
+            if player_rect.colliderect(obj.get_rect()):
+                return True
+        
+        for obj in self.static_objects:
+            if player_rect.colliderect(obj.get_rect()):
+                return True
+        
+        for obj in self.static_objects_1:
+            if player_rect.colliderect(obj.get_rect()):
+                return True
+        
+        return False
+    
     def run(self):
         while self.running:
             for event in pygame.event.get():
@@ -353,6 +367,9 @@ class Game:
             self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
             
             self.spawn_objects_around_player()
+            
+            if self.check_collisions():
+                self.running = False
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
