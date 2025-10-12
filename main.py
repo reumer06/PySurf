@@ -126,15 +126,22 @@ class Player:
         self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
         self.fish3 = self.image.subsurface(self.sprite_rect3)
         
+        self.player_die_sprite_rect = pygame.Rect(384, 764, width, height)
+        self.player_die = self.image.subsurface(self.player_die_sprite_rect)
+        
         self.current_fish = self.fish
         self.rect = pygame.Rect(start_x, start_y, width, height)
         self.world_x = start_x
         self.world_y = start_y
+        self.is_dead = False
    
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
    
     def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right):
+        if self.is_dead:
+            return 0, 0
+        
         if moving_left:
             self.current_fish = self.fish2
         elif moving_right:
@@ -179,6 +186,10 @@ class Player:
             self.rect.y = screen_height - self.rect.height
             
         return scroll_dx, scroll_dy
+    
+    def die(self):
+        self.is_dead = True
+        self.current_fish = self.player_die
     
     def get_rect(self):
         return pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
@@ -369,7 +380,7 @@ class Game:
             self.spawn_objects_around_player()
             
             if self.check_collisions():
-                self.running = False
+                self.player.die()
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
