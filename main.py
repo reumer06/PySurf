@@ -203,6 +203,7 @@ class Game:
         pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
         self.running = True
+        self.death_time = None
        
         self.background = Background(
             join('resources', 'surf', 'bg.png'),
@@ -352,6 +353,28 @@ class Game:
         
         return False
     
+    def restart_game(self):
+        self.player = Player(
+            join('resources', 'ski', 'player.png'),
+            sprite_x=0,
+            sprite_y=764,
+            sprite_x2=64,
+            sprite_y2=764,
+            sprite_x3=320,
+            sprite_y3=764,
+            width=64,
+            height=64,
+            start_x=self.WINDOW_WIDTH / 2,
+            start_y=50
+        )
+        self.background = Background(
+            join('resources', 'surf', 'bg.png'),
+            self.WINDOW_WIDTH, self.WINDOW_HEIGHT
+        )
+        self.objects = {}
+        self.last_spawn_pos = (0, 0)
+        self.death_time = None
+    
     def run(self):
         while self.running:
             for event in pygame.event.get():
@@ -379,8 +402,14 @@ class Game:
             
             self.spawn_objects_around_player()
             
-            if self.check_collisions():
+            if self.check_collisions() and not self.player.is_dead:
                 self.player.die()
+                self.death_time = pygame.time.get_ticks()
+            
+            if self.player.is_dead and self.death_time:
+                elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
+                if elapsed_time >= 3:
+                    self.restart_game()
            
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
