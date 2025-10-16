@@ -211,7 +211,7 @@ class Game:
         )
         self.player = Player(
             join('resources', 'ski', 'player.png'),
-            sprite_x=0,
+            sprite_x=192,
             sprite_y=764,
             sprite_x2=64,
             sprite_y2=764,
@@ -356,7 +356,7 @@ class Game:
     def restart_game(self):
         self.player = Player(
             join('resources', 'ski', 'player.png'),
-            sprite_x=0,
+            sprite_x=192,
             sprite_y=764,
             sprite_x2=64,
             sprite_y2=764,
