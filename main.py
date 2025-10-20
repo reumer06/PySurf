@@ -126,7 +126,7 @@ class Player:
         self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
         self.fish3 = self.image.subsurface(self.sprite_rect3)
         
-        # Load ski player image from coordinates (832, 764)
+   
         self.ski_player_rect = pygame.Rect(576, 764, width, height)
         self.ski_player = self.image.subsurface(self.ski_player_rect)
         
@@ -142,13 +142,13 @@ class Player:
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
    
-    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, moving_forward):
+    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused):
         if self.is_dead:
             return 0, 0
         
-        # Check if moving forward (S key pressed)
-        if moving_forward:
+        if is_paused:
             self.current_fish = self.ski_player
+            return 0, 0  
         elif moving_left:
             self.current_fish = self.fish2
         elif moving_right:
@@ -392,21 +392,22 @@ class Game:
             dx, dy = 0, 0
             moving_left = False
             moving_right = False
-            moving_forward = False
+            is_paused = False
             
-            if keys[pygame.K_a]:
-                dx = -5
-                moving_left = True
-            if keys[pygame.K_d]:
-                dx = 5
-                moving_right = True
+            # Check if W key is pressed for pause
             if keys[pygame.K_w]:
-                dy = -5
-            if keys[pygame.K_s]:
-                dy = 5
-                moving_forward = True
+                is_paused = True
+            else:
+                if keys[pygame.K_a]:
+                    dx = -5
+                    moving_left = True
+                if keys[pygame.K_d]:
+                    dx = 5
+                    moving_right = True
+                if keys[pygame.K_s]:
+                    dy = 5
            
-            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right, moving_forward)
+            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right, is_paused)
             self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
             
             self.spawn_objects_around_player()
