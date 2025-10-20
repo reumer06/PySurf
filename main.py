@@ -126,6 +126,10 @@ class Player:
         self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
         self.fish3 = self.image.subsurface(self.sprite_rect3)
         
+        # Load ski player image from coordinates (832, 764)
+        self.ski_player_rect = pygame.Rect(576, 764, width, height)
+        self.ski_player = self.image.subsurface(self.ski_player_rect)
+        
         self.player_die_sprite_rect = pygame.Rect(384, 764, width, height)
         self.player_die = self.image.subsurface(self.player_die_sprite_rect)
         
@@ -138,11 +142,14 @@ class Player:
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
    
-    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right):
+    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, moving_forward):
         if self.is_dead:
             return 0, 0
         
-        if moving_left:
+        # Check if moving forward (S key pressed)
+        if moving_forward:
+            self.current_fish = self.ski_player
+        elif moving_left:
             self.current_fish = self.fish2
         elif moving_right:
             self.current_fish = self.fish3
@@ -385,6 +392,7 @@ class Game:
             dx, dy = 0, 0
             moving_left = False
             moving_right = False
+            moving_forward = False
             
             if keys[pygame.K_a]:
                 dx = -5
@@ -396,8 +404,9 @@ class Game:
                 dy = -5
             if keys[pygame.K_s]:
                 dy = 5
+                moving_forward = True
            
-            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right)
+            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right, moving_forward)
             self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
             
             self.spawn_objects_around_player()
