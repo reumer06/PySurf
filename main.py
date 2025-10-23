@@ -243,7 +243,11 @@ class Player:
         self.current_fish = self.player_die
     
     def get_rect(self):
-        return pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
+        rect = pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
+        shrink_x = int(rect.width * 0.2)
+        shrink_y = int(rect.height * 0.2)
+        rect.inflate_ip(-shrink_x, -shrink_y)
+        return rect
 
 class Game:
     def __init__(self):
@@ -252,7 +256,7 @@ class Game:
         self.WINDOW_HEIGHT = 720
         self.player_speed = 0
         self.max_player_speed = 5
-        self.acceleration = 0.01  
+        self.acceleration = 0.07
 
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
         pygame.display.set_caption('Flash Fish')
@@ -351,45 +355,59 @@ class Game:
    
     def spawn_objects_around_player(self):
         dist_moved = abs(self.player.world_x - self.last_spawn_pos[0]) + abs(self.player.world_y - self.last_spawn_pos[1])
-        
         if dist_moved < self.spawn_threshold:
             return
-        
+
         self.last_spawn_pos = (self.player.world_x, self.player.world_y)
-        
+
         player_grid_x = int(self.player.world_x // self.object_spacing)
         player_grid_y = int(self.player.world_y // self.object_spacing)
-        
         spawn_range = int(self.spawn_radius // self.object_spacing)
-        
-        keys_to_remove = [key for key in self.objects.keys() 
-                         if abs(key[0] - player_grid_x) > spawn_range + 2 
-                         or abs(key[1] - player_grid_y) > spawn_range + 2]
-        
+
+        keys_to_remove = [key for key in self.objects.keys()
+                        if abs(key[0] - player_grid_x) > spawn_range + 1
+                        or abs(key[1] - player_grid_y) > spawn_range + 1]
         for key in keys_to_remove:
             del self.objects[key]
-        
+
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
                 grid_key = (grid_x, grid_y)
-                
-                if grid_key not in self.objects:
-                    random.seed(hash(grid_key) % 2147483647)
-                    
-                    if random.random() < 0.05:
-                        world_x = grid_x * self.object_spacing
-                        world_y = grid_y * self.object_spacing
-                        
-                        obj = Object(
-                            self.object_image,
-                            sprite_x=128,
-                            sprite_y=64,
-                            width=64,
-                            height=64,
-                            world_x=world_x,
-                            world_y=world_y
-                        )
-                        self.objects[grid_key] = obj
+                if grid_key in self.objects:
+                    continue
+
+                cell_center_x = grid_x * self.object_spacing
+                cell_center_y = grid_y * self.object_spacing
+
+                dxp = cell_center_x - self.player.world_x
+                dyp = cell_center_y - self.player.world_y
+                if abs(dxp) + abs(dyp) > self.spawn_radius:
+                    continue
+                if abs(dxp) + abs(dyp) < self.object_spacing * 0.6:
+                    continue
+
+                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
+                if rnd.random() >= 0.08:
+                    continue
+
+                jitter_x = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
+                jitter_y = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
+                world_x = cell_center_x + jitter_x
+                world_y = cell_center_y + jitter_y
+
+                temp_obj = Object(self.object_image, sprite_x=128, sprite_y=64, width=64, height=64, world_x=world_x, world_y=world_y)
+                temp_rect = temp_obj.get_rect()
+
+                overlap_static = any(temp_rect.colliderect(o.get_rect()) for o in (self.static_objects + self.static_objects_1))
+                if overlap_static:
+                    continue
+
+                overlap_dynamic = any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values())
+                if overlap_dynamic:
+                    continue
+
+                self.objects[grid_key] = temp_obj
+
     
     def check_collisions(self):
         player_rect = self.player.get_rect()
@@ -407,7 +425,6 @@ class Game:
                 return True
         
         return False
-    
     def restart_game(self):
         self.player = Player(
             join('resources', 'ski', 'player.png'),
@@ -429,6 +446,8 @@ class Game:
         self.objects = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
+        self.player_speed = 0
+
     
     def run(self):
         while self.running:
