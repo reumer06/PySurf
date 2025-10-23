@@ -250,6 +250,10 @@ class Game:
         pygame.init()
         self.WINDOW_WIDTH = 1280
         self.WINDOW_HEIGHT = 720
+        self.player_speed = 0
+        self.max_player_speed = 5
+        self.acceleration = 0.01  
+
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
         pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
@@ -433,14 +437,19 @@ class Game:
                     self.running = False
 
             keys = pygame.key.get_pressed()
-            dx, dy = 0, 5
+            dx = 0
             moving_left = False
             moving_right = False
             is_paused = False
 
             if keys[pygame.K_w]:
+                self.player_speed = 0
                 dy = 0
                 is_paused = True
+            else:
+                if self.player_speed < self.max_player_speed:
+                    self.player_speed += self.acceleration
+                dy = self.player_speed
 
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
@@ -481,6 +490,7 @@ class Game:
             self.player.draw(self.screen)
             pygame.display.flip()
             self.clock.tick(60)
+
 
        
         pygame.quit()
