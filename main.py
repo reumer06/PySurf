@@ -2,7 +2,7 @@ import pygame
 from os.path import join
 import math
 import random
-
+import math
 class Background:
     def __init__(self, image_path, screen_width, screen_height):
         self.screen_width = screen_width
@@ -13,34 +13,76 @@ class Background:
         )
         self.offset_x = 0
         self.offset_y = 0
-        
+
         objects_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
         wave_rect = pygame.Rect(1540, 0, 180, 180)
         self.wave = objects_image.subsurface(wave_rect)
-    
-        self.waves = []  
+
+        self.waves = []
         self.last_wave_time = 0
-        self.wave_spawn_delay = 0.5  
-        self.max_waves = 4  
-   
+        self.wave_spawn_delay = 0.5
+        self.max_waves = 20
+
     def update(self, dx, dy, player_world_x, player_world_y):
         self.offset_x += dx
         self.offset_y += dy
-        
-        current_time = pygame.time.get_ticks() / 1000.0  
+
+        current_time = pygame.time.get_ticks() / 1000.0
         if current_time - self.last_wave_time >= self.wave_spawn_delay:
             for _ in range(4):
                 wave_x = player_world_x + random.randint(-600, 600)
                 wave_y = player_world_y + random.randint(-400, 400)
                 self.waves.append({
                     'x': wave_x,
-                    'y': wave_y
+                    'y': wave_y,
+                    'vx': random.uniform(-0.5, 0.5),
+                    'vy': random.uniform(-0.2, 0.2),
+                    'alpha': 255,
+                    'scale': random.uniform(0.8, 1.2),
+                    'spawn_time': current_time
                 })
-            
-            if len(self.waves) > 20:
-                self.waves = self.waves[-20:]
-            
+
+            if len(self.waves) > self.max_waves:
+                self.waves = self.waves[-self.max_waves:]
+
             self.last_wave_time = current_time
+
+        for wave in self.waves:
+            wave['x'] += wave['vx']
+            wave['y'] += wave['vy']
+            wave['alpha'] = max(0, wave['alpha'] - 2)
+
+    def draw(self, screen, player_world_x, player_world_y):
+        bg_width = self.background.get_width()
+        bg_height = self.background.get_height()
+
+        offset_x = self.offset_x % bg_width
+        offset_y = self.offset_y % bg_height
+
+        screen.blit(self.background, (-offset_x, -offset_y))
+        if offset_x > 0:
+            screen.blit(self.background, (bg_width - offset_x, -offset_y))
+        if offset_y > 0:
+            screen.blit(self.background, (-offset_x, bg_height - offset_y))
+        if offset_x > 0 and offset_y > 0:
+            screen.blit(self.background, (bg_width - offset_x, bg_height - offset_y))
+
+        current_time = pygame.time.get_ticks() / 1000.0
+        for wave in self.waves:
+            screen_x = wave['x'] - self.offset_x
+            screen_y = wave['y'] - self.offset_y
+
+            ripple_offset = math.sin(current_time * 4 + wave['x'] * 0.01) * 2
+            screen_y += ripple_offset
+
+            scaled_wave = pygame.transform.scale(self.wave, (
+                int(180 * wave['scale']),
+                int(180 * wave['scale'])
+            ))
+            scaled_wave.set_alpha(wave['alpha'])
+
+            screen.blit(scaled_wave, (screen_x - 90, screen_y - 90))
+
    
     def draw(self, screen, player_world_x, player_world_y):
         bg_width = self.background.get_width()
@@ -394,7 +436,6 @@ class Game:
             moving_right = False
             is_paused = False
             
-            # Check if W key is pressed for pause
             if keys[pygame.K_w]:
                 is_paused = True
             else:
