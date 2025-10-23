@@ -3,6 +3,8 @@ from os.path import join
 import math
 import random
 import math
+
+
 class Background:
     def __init__(self, image_path, screen_width, screen_height):
         self.screen_width = screen_width
@@ -429,59 +431,57 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
-           
+
             keys = pygame.key.get_pressed()
-            dx, dy = 0, 0
+            dx, dy = 0, 5
             moving_left = False
             moving_right = False
             is_paused = False
-            
+
             if keys[pygame.K_w]:
+                dy = 0
                 is_paused = True
-            else:
-                if keys[pygame.K_a]:
-                    dx = -5
-                    moving_left = True
-                if keys[pygame.K_d]:
-                    dx = 5
-                    moving_right = True
-                if keys[pygame.K_s]:
-                    dy = 5
-           
-            scroll_dx, scroll_dy = self.player.update(dx, dy, self.WINDOW_WIDTH, self.WINDOW_HEIGHT, moving_left, moving_right, is_paused)
+
+            if keys[pygame.K_a] and not keys[pygame.K_d]:
+                dx = -5
+                moving_left = True
+            elif keys[pygame.K_d] and not keys[pygame.K_a]:
+                dx = 5
+                moving_right = True
+
+            scroll_dx, scroll_dy = self.player.update(
+                dx, dy,
+                self.WINDOW_WIDTH, self.WINDOW_HEIGHT,
+                moving_left, moving_right,
+                is_paused
+            )
+
             self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
-            
             self.spawn_objects_around_player()
-            
+
             if self.check_collisions() and not self.player.is_dead:
                 self.player.die()
                 self.death_time = pygame.time.get_ticks()
-            
+
             if self.player.is_dead and self.death_time:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
                 if elapsed_time >= 3:
                     self.restart_game()
-           
+
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
-            
-            min_x = self.background.offset_x - 100
-            max_x = self.background.offset_x + self.WINDOW_WIDTH + 100
-            min_y = self.background.offset_y - 100
-            max_y = self.background.offset_y + self.WINDOW_HEIGHT + 100
-            
+
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
-            
             for obj in self.static_objects:
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
-            
             for obj in self.static_objects_1:
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
-            
+
             self.player.draw(self.screen)
             pygame.display.flip()
             self.clock.tick(60)
+
        
         pygame.quit()
 
