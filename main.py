@@ -252,12 +252,11 @@ class Player:
 class Game:
     def __init__(self):
         pygame.init()
-        self.WINDOW_WIDTH = 1280
-        self.WINDOW_HEIGHT = 720
+        self.WINDOW_WIDTH = 1920
+        self.WINDOW_HEIGHT = 1200
         self.player_speed = 0
         self.max_player_speed = 5
-        self.acceleration = 0.07
-
+        self.acceleration = 0.07    
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
         pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
@@ -354,12 +353,6 @@ class Game:
         self.static_objects_1.extend([island_1_1, island_1_2, island_1_3])
    
     def spawn_objects_around_player(self):
-        dist_moved = abs(self.player.world_x - self.last_spawn_pos[0]) + abs(self.player.world_y - self.last_spawn_pos[1])
-        if dist_moved < self.spawn_threshold:
-            return
-
-        self.last_spawn_pos = (self.player.world_x, self.player.world_y)
-
         player_grid_x = int(self.player.world_x // self.object_spacing)
         player_grid_y = int(self.player.world_y // self.object_spacing)
         spawn_range = int(self.spawn_radius // self.object_spacing)
@@ -376,39 +369,39 @@ class Game:
                 if grid_key in self.objects:
                     continue
 
-                cell_center_x = grid_x * self.object_spacing
-                cell_center_y = grid_y * self.object_spacing
-
-                dxp = cell_center_x - self.player.world_x
-                dyp = cell_center_y - self.player.world_y
-                if abs(dxp) + abs(dyp) > self.spawn_radius:
-                    continue
-                if abs(dxp) + abs(dyp) < self.object_spacing * 0.6:
-                    continue
-
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 if rnd.random() >= 0.08:
                     continue
 
+                cell_center_x = grid_x * self.object_spacing
+                cell_center_y = grid_y * self.object_spacing
                 jitter_x = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
                 jitter_y = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
                 world_x = cell_center_x + jitter_x
                 world_y = cell_center_y + jitter_y
 
-                temp_obj = Object(self.object_image, sprite_x=128, sprite_y=64, width=64, height=64, world_x=world_x, world_y=world_y)
-                temp_rect = temp_obj.get_rect()
-
-                overlap_static = any(temp_rect.colliderect(o.get_rect()) for o in (self.static_objects + self.static_objects_1))
-                if overlap_static:
+                dxp = world_x - self.player.world_x
+                dyp = world_y - self.player.world_y
+                if math.hypot(dxp, dyp) > self.spawn_radius:
+                    continue
+                if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                     continue
 
-                overlap_dynamic = any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values())
-                if overlap_dynamic:
+                temp_obj = Object(self.object_image,
+                                sprite_x=128, sprite_y=64,
+                                width=64, height=64,
+                                world_x=world_x, world_y=world_y)
+                temp_rect = temp_obj.get_rect()
+
+                if any(temp_rect.colliderect(o.get_rect()) for o in (self.static_objects + self.static_objects_1)):
+                    continue
+                if any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values()):
                     continue
 
                 self.objects[grid_key] = temp_obj
-
     
+
+
     def check_collisions(self):
         player_rect = self.player.get_rect()
         
