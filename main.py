@@ -139,6 +139,25 @@ class Island1:
         return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
 
 
+class StartingPoint:
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        starting_point_surface = image.subsurface(self.sprite_rect)
+        self.starting_point = pygame.transform.rotate(starting_point_surface, 180)
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = width
+        self.height = height
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.starting_point, (screen_x, screen_y))
+    
+    def get_rect(self):
+        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+
+
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -234,8 +253,8 @@ class Player:
 class Game:
     def __init__(self):
         pygame.init()
-        self.WINDOW_WIDTH = 1920
-        self.WINDOW_HEIGHT = 1200
+        self.WINDOW_WIDTH = 700
+        self.WINDOW_HEIGHT = 400
         self.player_speed = 0
         self.max_player_speed = 5
         self.acceleration = 0.07    
@@ -274,19 +293,28 @@ class Game:
         self.spawn_threshold = 150
         self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
    
+        self.starting_point_image = pygame.image.load(join('resources', 'ski', 'objects.png')).convert_alpha()
+        self.starting_point = StartingPoint(
+            self.starting_point_image,
+            sprite_x=100,
+            sprite_y=254,
+            width=383,
+            height=256,
+            world_x=self.WINDOW_WIDTH / 2 - 383 / 2,
+            world_y=50 - 256 - 50
+        )
+   
     def spawn_objects_around_player(self):
         player_grid_x = int(self.player.world_x // self.object_spacing)
         player_grid_y = int(self.player.world_y // self.object_spacing)
         spawn_range = int(self.spawn_radius // self.object_spacing)
 
-       
         keys_to_remove = [key for key in self.objects.keys()
                         if abs(key[0] - player_grid_x) > spawn_range + 1
                         or abs(key[1] - player_grid_y) > spawn_range + 1]
         for key in keys_to_remove:
             del self.objects[key]
 
-        
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
                 grid_key = (grid_x, grid_y)
@@ -316,8 +344,6 @@ class Game:
                                 width=64, height=64,
                                 world_x=world_x, world_y=world_y)
                 temp_rect = temp_obj.get_rect()
-
-                
                 collision = False
                 for island in list(self.islands.values()) + list(self.islands_1.values()):
                     if temp_rect.colliderect(island.get_rect()):
@@ -336,8 +362,6 @@ class Game:
         player_grid_x = int(self.player.world_x // self.island_spacing)
         player_grid_y = int(self.player.world_y // self.island_spacing)
         spawn_range = int(self.spawn_radius // self.island_spacing) + 1
-
-    
         keys_to_remove = [key for key in self.islands.keys()
                         if abs(key[0] - player_grid_x) > spawn_range + 1
                         or abs(key[1] - player_grid_y) > spawn_range + 1]
@@ -350,7 +374,7 @@ class Game:
         for key in keys_to_remove:
             del self.islands_1[key]
 
-       
+
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
                 grid_key = (grid_x, grid_y)
@@ -384,7 +408,6 @@ class Game:
                     world_x=world_x,
                     world_y=world_y
                 )
-                
                 collision = False
                 for other_island in list(self.islands.values()) + list(self.islands_1.values()):
                     if island.get_rect().colliderect(other_island.get_rect()):
@@ -393,8 +416,6 @@ class Game:
                 
                 if not collision:
                     self.islands[grid_key] = island
-
-    
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
                 grid_key = (grid_x, grid_y)
@@ -428,7 +449,6 @@ class Game:
                     world_x=world_x,
                     world_y=world_y
                 )
-
                 collision = False
                 for other_island in list(self.islands.values()) + list(self.islands_1.values()):
                     if island.get_rect().colliderect(other_island.get_rect()):
@@ -440,6 +460,8 @@ class Game:
 
     def check_collisions(self):
         player_rect = self.player.get_rect()
+        if player_rect.colliderect(self.starting_point.get_rect()):
+            return True
         
         for obj in self.objects.values():
             if player_rect.colliderect(obj.get_rect()):
@@ -530,7 +552,8 @@ class Game:
 
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
-
+            self.starting_point.draw(self.screen, self.background.offset_x, self.background.offset_y)
+            
             for island in self.islands.values():
                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for island in self.islands_1.values():
