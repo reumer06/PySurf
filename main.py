@@ -139,25 +139,6 @@ class Island1:
                 return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
 
 
-class StartingPoint:
-        def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
-                self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-                starting_point_surface = image.subsurface(self.sprite_rect)
-                self.starting_point = pygame.transform.rotate(starting_point_surface, 180)
-                self.world_x = world_x
-                self.world_y = world_y
-                self.width = width
-                self.height = height
-
-        def draw(self, screen, offset_x, offset_y):
-                screen_x = self.world_x - offset_x
-                screen_y = self.world_y - offset_y
-                screen.blit(self.starting_point, (screen_x, screen_y))
-
-        def get_rect(self):
-                return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-
-
 class Player:
         def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
                 self.image = pygame.image.load(image_path).convert_alpha()
@@ -253,8 +234,8 @@ class Player:
 class Game:
         def __init__(self):
                 pygame.init()
-                self.WINDOW_WIDTH = 1200
-                self.WINDOW_HEIGHT = 800
+                self.WINDOW_WIDTH = 1920
+                self.WINDOW_HEIGHT = 1200
                 self.player_speed = 0
                 self.max_player_speed = 5
                 self.acceleration = 0.07
@@ -266,7 +247,7 @@ class Game:
 
                 self.score = 0
                 self.game_start_time = None
-                self.font = pygame.font.Font(None, 74)
+                self.font = pygame.font.Font(None, 72)
 
                 self.background = Background(
                         join('resources', 'surf', 'bg.png'),
@@ -283,7 +264,7 @@ class Game:
                         width=64,
                         height=64,
                         start_x=self.WINDOW_WIDTH / 2,
-                        start_y=50
+                        start_y=200
                 )
 
                 self.objects = {}
@@ -296,29 +277,6 @@ class Game:
                 self.last_spawn_pos = (0, 0)
                 self.spawn_threshold = 150
                 self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
-
-                self.starting_point_image = pygame.image.load(join('resources', 'ski', 'objects.png')).convert_alpha()
-                self.init_starting_point()
-
-        def init_starting_point(self):
-                player_start_x = self.WINDOW_WIDTH / 2
-                player_start_y = 50
-
-                starting_point_width = 383
-                starting_point_height = 256
-
-                starting_point_x = player_start_x - starting_point_width / 2
-                starting_point_y = player_start_y - starting_point_height + 80
-
-                self.starting_point = StartingPoint(
-                        self.starting_point_image,
-                        sprite_x=0,
-                        sprite_y=254,
-                        width=starting_point_width,
-                        height=starting_point_height,
-                        world_x=starting_point_x,
-                        world_y=starting_point_y
-                )
 
         def spawn_objects_around_player(self):
                 player_grid_x = int(self.player.world_x // self.object_spacing)
@@ -338,7 +296,9 @@ class Game:
                                         continue
 
                                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
-                                if rnd.random() >= 0.08:
+                                spawn_chance = rnd.random()
+
+                                if spawn_chance >= 0.15:
                                         continue
 
                                 cell_center_x = grid_x * self.object_spacing
@@ -355,10 +315,22 @@ class Game:
                                 if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                                         continue
 
-                                temp_obj = Object(self.object_image,
-                                                  sprite_x=128, sprite_y=64,
-                                                  width=64, height=64,
-                                                  world_x=world_x, world_y=world_y)
+                                if spawn_chance < 0.05:
+                                        temp_obj = Object(self.object_image,
+                                                          sprite_x=128, sprite_y=64,
+                                                          width=64, height=64,
+                                                          world_x=world_x, world_y=world_y)
+                                elif spawn_chance < 0.10:
+                                        temp_obj = Object(self.object_image,
+                                                          sprite_x=386, sprite_y=76,
+                                                          width=60, height=47,
+                                                          world_x=world_x, world_y=world_y)
+                                else:
+                                        temp_obj = Object(self.object_image,
+                                                          sprite_x=449, sprite_y=68,
+                                                          width=65, height=56,
+                                                          world_x=world_x, world_y=world_y)
+
                                 temp_rect = temp_obj.get_rect()
 
                                 collision = False
@@ -481,9 +453,6 @@ class Game:
         def check_collisions(self):
                 player_rect = self.player.get_rect()
 
-                if player_rect.colliderect(self.starting_point.get_rect()):
-                        return True
-
                 for obj in self.objects.values():
                         if player_rect.colliderect(obj.get_rect()):
                                 return True
@@ -510,7 +479,7 @@ class Game:
                         width=64,
                         height=64,
                         start_x=self.WINDOW_WIDTH / 2,
-                        start_y=50
+                        start_y=200
                 )
                 self.background = Background(
                         join('resources', 'surf', 'bg.png'),
@@ -522,7 +491,6 @@ class Game:
                 self.last_spawn_pos = (0, 0)
                 self.death_time = None
                 self.player_speed = 0
-                self.init_starting_point()
                 self.score = 0
                 self.game_start_time = None
                 self.init_starting_point()
@@ -587,8 +555,6 @@ class Game:
                         self.screen.fill("#08c2df")
                         self.background.draw(self.screen, self.player.world_x, self.player.world_y)
 
-                        self.starting_point.draw(self.screen, self.background.offset_x, self.background.offset_y)
-
                         for island in self.islands.values():
                                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
                         for island in self.islands_1.values():
@@ -598,10 +564,10 @@ class Game:
 
                         self.player.draw(self.screen)
 
-                        score_text = self.font.render(f'Score: {self.score}', True, (255, 255, 255))
-                        score_shadow = self.font.render(f'Score: {self.score}', True, (0, 0, 0))
-                        self.screen.blit(score_shadow, (52, 52))
-                        self.screen.blit(score_text, (50, 50))
+                        score_text = self.font.render(str(self.score), True, (255, 255, 255))
+                        score_shadow = self.font.render(str(self.score), True, (0, 0, 0))
+                        self.screen.blit(score_shadow, (22, 22))
+                        self.screen.blit(score_text, (20, 20))
 
                         pygame.display.flip()
                         self.clock.tick(60)
