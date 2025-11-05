@@ -371,7 +371,7 @@ class Game:
         player_grid_x = int(self.player.world_x // self.island_spacing)
         player_grid_y = int(self.player.world_y // self.island_spacing)
         spawn_range = int(self.spawn_radius // self.island_spacing) + 1
-
+        
         keys_to_remove = [key for key in self.islands.keys()
                         if abs(key[0] - player_grid_x) > spawn_range + 1
                         or abs(key[1] - player_grid_y) > spawn_range + 1]
@@ -426,7 +426,7 @@ class Game:
                 
                 if not collision:
                     self.islands[grid_key] = island
-
+        
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
                 grid_key = (grid_x, grid_y)
@@ -511,9 +511,6 @@ class Game:
         self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
-        self.score = 0
-        self.game_start_time = None
-        self.init_starting_point()
         self.score = 0
         self.game_start_time = None
     
