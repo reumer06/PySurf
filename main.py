@@ -118,7 +118,11 @@ class Island:
         screen.blit(self.island, (screen_x, screen_y))
     
     def get_rect(self):
-        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+        rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+        shrink_x = int(rect.width * 0.3)
+        shrink_y = int(rect.height * 0.3)
+        rect.inflate_ip(-shrink_x, -shrink_y)
+        return rect
 
 
 class Island1:
@@ -136,7 +140,11 @@ class Island1:
         screen.blit(self.island1, (screen_x, screen_y))
     
     def get_rect(self):
-        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+        rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+        shrink_x = int(rect.width * 0.3)
+        shrink_y = int(rect.height * 0.3)
+        rect.inflate_ip(-shrink_x, -shrink_y)
+        return rect
 
 
 class Player:
@@ -247,7 +255,7 @@ class Game:
         
         self.score = 0
         self.game_start_time = None
-        self.font = pygame.font.Font(None, 72)
+        self.font = pygame.font.Font(None, 36)
        
         self.background = Background(
             join('resources', 'surf', 'bg.png'),
@@ -531,12 +539,12 @@ class Game:
                 dy = 0
                 is_paused = True
             else:
-                if self.game_start_time is None and not self.player.is_dead:
-                    self.game_start_time = pygame.time.get_ticks()
-                
                 if self.player_speed < self.max_player_speed:
                     self.player_speed += self.acceleration
                 dy = self.player_speed
+                
+                if self.game_start_time is None and not self.player.is_dead:
+                    self.game_start_time = pygame.time.get_ticks()
 
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
@@ -581,10 +589,27 @@ class Game:
 
             self.player.draw(self.screen)
             
-            score_text = self.font.render(str(self.score), True, (255, 255, 255))
-            score_shadow = self.font.render(str(self.score), True, (0, 0, 0))
-            self.screen.blit(score_shadow, (22, 22))
-            self.screen.blit(score_text, (20, 20))
+            capsule_x = 880
+            capsule_y = 120
+            capsule_width = 200
+            capsule_height = 40
+            capsule_radius = 20
+            
+            progress = min(self.score / 60.0, 1.0)
+            
+            capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
+            pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
+            
+            if progress > 0:
+                fill_width = int((capsule_width - 6) * progress)
+                fill_rect = pygame.Rect(capsule_x + 3, capsule_y + 3, fill_width, capsule_height - 6)
+                pygame.draw.rect(self.screen, (100, 200, 100), fill_rect, border_radius=capsule_radius - 3)
+            
+            pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
+            
+            score_text = self.font.render(str(self.score), True, (0, 0, 0))
+            text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
+            self.screen.blit(score_text, text_rect)
             
             pygame.display.flip()
             self.clock.tick(60)
