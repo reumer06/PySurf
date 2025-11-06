@@ -589,9 +589,9 @@ class Game:
 
             self.player.draw(self.screen)
             
-            capsule_x = 880
+            capsule_x = self.WINDOW_WIDTH // 2 - 60
             capsule_y = 120
-            capsule_width = 200
+            capsule_width = 120
             capsule_height = 40
             capsule_radius = 20
             
@@ -603,7 +603,7 @@ class Game:
             if progress > 0:
                 fill_width = int((capsule_width - 6) * progress)
                 fill_rect = pygame.Rect(capsule_x + 3, capsule_y + 3, fill_width, capsule_height - 6)
-                pygame.draw.rect(self.screen, (100, 200, 100), fill_rect, border_radius=capsule_radius - 3)
+                pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - 3)
             
             pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
             
