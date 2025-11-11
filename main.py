@@ -593,24 +593,29 @@ class Game:
             capsule_y = 120
             capsule_width = 120
             capsule_height = 40
-            capsule_radius = 20
-            
+            capsule_radius = capsule_height // 2
+
             progress = min(self.score / 60.0, 1.0)
-            
+
             capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
             pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
-            
+
             if progress > 0:
-                fill_width = int((capsule_width - 6) * progress)
-                fill_rect = pygame.Rect(capsule_x + 3, capsule_y + 3, fill_width, capsule_height - 6)
-                pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - 3)
-            
+                margin = 6
+                inner_width = capsule_width - margin * 2
+                inner_height = capsule_height - margin * 2
+                fill_width = int(inner_width * progress)
+                fill_rect = pygame.Rect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
+                pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - margin)
+
             pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
-            
+
             score_text = self.font.render(str(self.score), True, (0, 0, 0))
             text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
             self.screen.blit(score_text, text_rect)
-            
+
+
+
             pygame.display.flip()
             self.clock.tick(60)
 
