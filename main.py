@@ -251,7 +251,7 @@ class Game:
         self.max_player_speed = 5
         self.acceleration = 0.07    
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN)
-        pygame.display.set_caption('PySurf')
+        pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
         self.running = True
         self.death_time = None
@@ -274,7 +274,7 @@ class Game:
             sprite_y3=764,
             width=64,
             height=64,
-            start_x=self.WINDOW_WIDTH / 2,
+            start_x=self.WINDOW_WIDTH // 2 - 32,
             start_y=200
         )
         
@@ -509,7 +509,7 @@ class Game:
             sprite_y3=764,
             width=64,
             height=64,
-            start_x=self.WINDOW_WIDTH / 2,
+            start_x=self.WINDOW_WIDTH // 2 - 32,
             start_y=200
         )
         self.background = Background(
