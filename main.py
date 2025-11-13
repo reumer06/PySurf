@@ -309,7 +309,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 spawn_chance = rnd.random()
                 
-                if spawn_chance >= 0.28:
+                if spawn_chance >= 0.315:
                     continue
 
                 cell_center_x = grid_x * self.object_spacing
@@ -361,10 +361,15 @@ class Game:
                                     sprite_x=701, sprite_y=65,
                                     width=55, height=66,
                                     world_x=world_x, world_y=world_y)
-                else:
+                elif spawn_chance < 0.28:
                     temp_obj = Object(self.object_image,
                                     sprite_x=382, sprite_y=16,
                                     width=64, height=46,
+                                    world_x=world_x, world_y=world_y)
+                else:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=453, sprite_y=18,
+                                    width=58, height=43,
                                     world_x=world_x, world_y=world_y)
                 
                 temp_rect = temp_obj.get_rect()
