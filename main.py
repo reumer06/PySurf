@@ -242,13 +242,16 @@ class Player:
 class Game:
     def __init__(self):
         pygame.init()
-        self.WINDOW_WIDTH = 1920
-        self.WINDOW_HEIGHT = 1200
+        
+        display_info = pygame.display.Info()
+        self.WINDOW_WIDTH = display_info.current_w
+        self.WINDOW_HEIGHT = display_info.current_h
+        
         self.player_speed = 0
         self.max_player_speed = 5
         self.acceleration = 0.07    
-        self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
-        pygame.display.set_caption('Flash Fish')
+        self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN)
+        pygame.display.set_caption('PySurf')
         self.clock = pygame.time.Clock()
         self.running = True
         self.death_time = None
@@ -527,6 +530,9 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        self.running = False
 
             keys = pygame.key.get_pressed()
             dx = 0
@@ -613,9 +619,7 @@ class Game:
             score_text = self.font.render(str(self.score), True, (0, 0, 0))
             text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
             self.screen.blit(score_text, text_rect)
-
-
-
+            
             pygame.display.flip()
             self.clock.tick(60)
 
