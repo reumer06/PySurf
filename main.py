@@ -596,7 +596,7 @@ class Game:
             self.player.draw(self.screen)
             
             capsule_x = self.WINDOW_WIDTH // 2 - 60
-            capsule_y = 120
+            capsule_y = 10
             capsule_width = 120
             capsule_height = 40
             capsule_radius = capsule_height // 2
