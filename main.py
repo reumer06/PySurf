@@ -125,28 +125,6 @@ class Island:
         return rect
 
 
-class Island1:
-    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-        self.island1 = image.subsurface(self.sprite_rect)
-        self.world_x = world_x
-        self.world_y = world_y
-        self.width = width
-        self.height = height
-    
-    def draw(self, screen, offset_x, offset_y):
-        screen_x = self.world_x - offset_x
-        screen_y = self.world_y - offset_y
-        screen.blit(self.island1, (screen_x, screen_y))
-    
-    def get_rect(self):
-        rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-        shrink_x = int(rect.width * 0.3)
-        shrink_y = int(rect.height * 0.3)
-        rect.inflate_ip(-shrink_x, -shrink_y)
-        return rect
-
-
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -280,7 +258,6 @@ class Game:
         
         self.objects = {}
         self.islands = {}
-        self.islands_1 = {}
         
         self.object_spacing = 300
         self.island_spacing = 800
@@ -356,16 +333,26 @@ class Game:
                                     sprite_x=641, sprite_y=71,
                                     width=62, height=56,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.245:
+                elif spawn_chance < 0.24:
                     temp_obj = Object(self.object_image,
                                     sprite_x=701, sprite_y=65,
                                     width=55, height=66,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.28:
+                elif spawn_chance < 0.265:
                     temp_obj = Object(self.object_image,
                                     sprite_x=382, sprite_y=16,
                                     width=64, height=46,
                                     world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.285:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=518, sprite_y=0,
+                                      width=48, height=64,
+                                      world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.3:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=584, sprite_y=0,
+                                      width=51, height=64,
+                                      world_x=world_x, world_y=world_y)
                 else:
                     temp_obj = Object(self.object_image,
                                     sprite_x=453, sprite_y=18,
@@ -375,7 +362,7 @@ class Game:
                 temp_rect = temp_obj.get_rect()
 
                 collision = False
-                for island in list(self.islands.values()) + list(self.islands_1.values()):
+                for island in self.islands.values():
                     if temp_rect.colliderect(island.get_rect()):
                         collision = True
                         break
@@ -398,12 +385,6 @@ class Game:
                         or abs(key[1] - player_grid_y) > spawn_range + 1]
         for key in keys_to_remove:
             del self.islands[key]
-        
-        keys_to_remove = [key for key in self.islands_1.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 1
-                        or abs(key[1] - player_grid_y) > spawn_range + 1]
-        for key in keys_to_remove:
-            del self.islands_1[key]
 
         for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
             for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
@@ -412,7 +393,9 @@ class Game:
                     continue
 
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x12345678)
-                if rnd.random() >= 0.15:
+                spawn_type = rnd.random()
+                
+                if spawn_type >= 0.27:
                     continue
 
                 cell_center_x = grid_x * self.island_spacing
@@ -429,67 +412,35 @@ class Game:
                 if math.hypot(dxp, dyp) < 300:
                     continue
 
-                island = Island(
-                    self.object_image,
-                    sprite_x=385,
-                    sprite_y=128,
-                    width=191,
-                    height=124,
-                    world_x=world_x,
-                    world_y=world_y
-                )
+                if spawn_type < 0.15:
+                    island = Island(
+                        self.object_image,
+                        sprite_x=385,
+                        sprite_y=128,
+                        width=191,
+                        height=124,
+                        world_x=world_x,
+                        world_y=world_y
+                    )
+                else:
+                    island = Island(
+                        self.object_image,
+                        sprite_x=575,
+                        sprite_y=136,
+                        width=190,
+                        height=117,
+                        world_x=world_x,
+                        world_y=world_y
+                    )
                 
                 collision = False
-                for other_island in list(self.islands.values()) + list(self.islands_1.values()):
+                for other_island in self.islands.values():
                     if island.get_rect().colliderect(other_island.get_rect()):
                         collision = True
                         break
                 
                 if not collision:
                     self.islands[grid_key] = island
-        
-        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
-            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
-                grid_key = (grid_x, grid_y)
-                if grid_key in self.islands_1:
-                    continue
-
-                rnd = random.Random((grid_x * 19349663) ^ (grid_y * 73856093) ^ 0x87654321)
-                if rnd.random() >= 0.12:
-                    continue
-
-                cell_center_x = grid_x * self.island_spacing
-                cell_center_y = grid_y * self.island_spacing
-                jitter_x = rnd.randint(-self.island_spacing // 4, self.island_spacing // 4)
-                jitter_y = rnd.randint(-self.island_spacing // 4, self.island_spacing // 4)
-                world_x = cell_center_x + jitter_x
-                world_y = cell_center_y + jitter_y
-
-                dxp = world_x - self.player.world_x
-                dyp = world_y - self.player.world_y
-                if math.hypot(dxp, dyp) > self.spawn_radius:
-                    continue
-                if math.hypot(dxp, dyp) < 300:
-                    continue
-
-                island = Island1(
-                    self.object_image,
-                    sprite_x=575,
-                    sprite_y=136,
-                    width=190,
-                    height=117,
-                    world_x=world_x,
-                    world_y=world_y
-                )
-                
-                collision = False
-                for other_island in list(self.islands.values()) + list(self.islands_1.values()):
-                    if island.get_rect().colliderect(other_island.get_rect()):
-                        collision = True
-                        break
-                
-                if not collision:
-                    self.islands_1[grid_key] = island
 
     def check_collisions(self):
         player_rect = self.player.get_rect()
@@ -499,10 +450,6 @@ class Game:
                 return True
         
         for island in self.islands.values():
-            if player_rect.colliderect(island.get_rect()):
-                return True
-        
-        for island in self.islands_1.values():
             if player_rect.colliderect(island.get_rect()):
                 return True
         
@@ -528,7 +475,6 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
-        self.islands_1 = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
@@ -597,8 +543,6 @@ class Game:
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             
             for island in self.islands.values():
-                island.draw(self.screen, self.background.offset_x, self.background.offset_y)
-            for island in self.islands_1.values():
                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
