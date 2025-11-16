@@ -343,6 +343,16 @@ class Game:
                                     sprite_x=382, sprite_y=16,
                                     width=64, height=46,
                                     world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.21:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=518,sprite_y=0,
+                                      width=48,height=64,
+                                      world_x=world_x,world_y=world_y)
+                elif spawn_chance < 0.18:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=584,sprite_y=0,
+                                      width=51,height=64,
+                                      world_x=world_x,world_y=world_y)
                 else:
                     temp_obj = Object(self.object_image,
                                     sprite_x=453, sprite_y=18,
