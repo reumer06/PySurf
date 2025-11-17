@@ -133,11 +133,28 @@ class Player:
         self.world_x = start_x
         self.world_y = start_y
         self.is_dead = False
+        
+        self.trail_particles = []
+        self.trail_spawn_timer = 0
+        self.trail_spawn_interval = 0.05
    
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
+    
+    def draw_trail(self, screen, offset_x, offset_y):
+        for particle in self.trail_particles:
+            screen_x = particle['x'] - offset_x
+            screen_y = particle['y'] - offset_y
+            
+            alpha = particle['alpha']
+            size = int(particle['size'] * (alpha / 255))
+            
+            if size > 0:
+                surf = pygame.Surface((size, size), pygame.SRCALPHA)
+                pygame.draw.circle(surf, (255, 255, 255, alpha), (size // 2, size // 2), size // 2)
+                screen.blit(surf, (screen_x - size // 2, screen_y - size // 2))
    
-    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused):
+    def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused, dt):
         if self.is_dead:
             return 0, 0
         
@@ -157,6 +174,26 @@ class Player:
        
         self.world_x += dx
         self.world_y += dy
+        
+        if dy > 0 and not is_paused:
+            self.trail_spawn_timer += dt
+            
+            if self.trail_spawn_timer >= self.trail_spawn_interval:
+                for _ in range(2):
+                    offset_x = random.randint(-10, 10)
+                    offset_y = random.randint(-5, 5)
+                    self.trail_particles.append({
+                        'x': self.world_x + self.rect.width // 2 + offset_x,
+                        'y': self.world_y + self.rect.height // 2 + offset_y,
+                        'alpha': 180,
+                        'size': random.randint(8, 16)
+                    })
+                self.trail_spawn_timer = 0
+        
+        for particle in self.trail_particles:
+            particle['alpha'] -= 3
+        
+        self.trail_particles = [p for p in self.trail_particles if p['alpha'] > 0]
         
         edge_threshold_x = screen_width // 3
         edge_threshold_y = screen_height // 3
@@ -410,6 +447,8 @@ class Game:
     
     def run(self):
         while self.running:
+            dt = self.clock.tick(60) / 1000.0
+            
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
@@ -446,7 +485,8 @@ class Game:
                 dx, dy,
                 self.WINDOW_WIDTH, self.WINDOW_HEIGHT,
                 moving_left, moving_right,
-                is_paused
+                is_paused,
+                dt
             )
 
             self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
@@ -468,6 +508,10 @@ class Game:
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             
+            self.player.draw_trail(self.screen, self.background.offset_x, self.background.offset_y)
+            
+            for island in self.islands.values():
+                island.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
@@ -500,7 +544,6 @@ class Game:
 
             
             pygame.display.flip()
-            self.clock.tick(60)
 
         pygame.quit()
 
