@@ -152,7 +152,7 @@ class Player:
         
         self.trail_particles = []
         self.trail_spawn_timer = 0
-        self.trail_spawn_interval = 0.03
+        self.trail_spawn_interval = 0.05
    
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
@@ -162,21 +162,13 @@ class Player:
             screen_x = particle['x'] - offset_x
             screen_y = particle['y'] - offset_y
             
-            alpha = int(particle['alpha'])
-            size = int(particle['size'] * (alpha / 200))
+            alpha = particle['alpha']
+            size = int(particle['size'] * (alpha / 255))
             
             if size > 0:
-                surf = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
-                
-                color_alpha = min(255, alpha)
-                blue_tint = max(0, 200 - alpha)
-                
-                pygame.draw.circle(surf, (255, 255, 255, color_alpha), (size, size), size)
-                
-                if blue_tint > 0:
-                    pygame.draw.circle(surf, (150, 200, 255, blue_tint // 2), (size, size), size // 2)
-                
-                screen.blit(surf, (screen_x - size, screen_y - size))
+                surf = pygame.Surface((size, size), pygame.SRCALPHA)
+                pygame.draw.circle(surf, (255, 255, 255, alpha), (size // 2, size // 2), size // 2)
+                screen.blit(surf, (screen_x - size // 2, screen_y - size // 2))
    
     def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused, dt):
         if self.is_dead:
@@ -203,27 +195,19 @@ class Player:
             self.trail_spawn_timer += dt
             
             if self.trail_spawn_timer >= self.trail_spawn_interval:
-                for i in range(3):
-                    angle = random.uniform(-0.3, 0.3)
-                    distance = random.randint(5, 15)
-                    offset_x = int(math.sin(angle) * distance)
-                    offset_y = random.randint(-10, 0)
-                    
+                for _ in range(2):
+                    offset_x = random.randint(-10, 10)
+                    offset_y = random.randint(-5, 5)
                     self.trail_particles.append({
                         'x': self.world_x + self.rect.width // 2 + offset_x,
-                        'y': self.world_y + self.rect.height + offset_y,
-                        'alpha': 200,
-                        'size': random.randint(10, 20),
-                        'velocity_x': random.uniform(-0.5, 0.5),
-                        'velocity_y': random.uniform(-0.3, 0.3)
+                        'y': self.world_y + self.rect.height // 2 + offset_y,
+                        'alpha': 180,
+                        'size': random.randint(8, 16)
                     })
                 self.trail_spawn_timer = 0
         
         for particle in self.trail_particles:
-            particle['alpha'] -= 2.5
-            particle['x'] += particle['velocity_x']
-            particle['y'] += particle['velocity_y']
-            particle['size'] *= 0.98
+            particle['alpha'] -= 3
         
         self.trail_particles = [p for p in self.trail_particles if p['alpha'] > 0]
         
@@ -607,6 +591,8 @@ class Game:
 
             self.player.draw(self.screen)
             
+            self.font = pygame.font.SysFont("verdana", 24)
+
             capsule_x = self.WINDOW_WIDTH // 2 - 60
             capsule_y = 10
             capsule_width = 120
@@ -631,6 +617,7 @@ class Game:
             score_text = self.font.render(str(self.score), True, (0, 0, 0))
             text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
             self.screen.blit(score_text, text_rect)
+
             
             pygame.display.flip()
 
