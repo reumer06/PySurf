@@ -461,30 +461,31 @@ class Game:
 
             self.player.draw(self.screen)
             
-            capsule_x = self.WINDOW_WIDTH // 2 - 60
-            capsule_y = 10
-            capsule_width = 120
-            capsule_height = 40
-            capsule_radius = capsule_height // 2
+            self.font = pygame.font.SysFont("verdana", 24)
 
-            progress = min(self.score / 60.0, 1.0)
+            capsule_w = 160
+            capsule_h = 32
+            capsule_x = (self.WINDOW_WIDTH - capsule_w) // 2
+            capsule_y = 12
+            r = capsule_h // 2
 
-            capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
-            pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
+            progress = max(0.0, min(self.score / 60.0, 1.0))
+
+            capsule = pygame.Rect(capsule_x, capsule_y, capsule_w, capsule_h)
+            pygame.draw.rect(self.screen, (230, 230, 230), capsule, border_radius=r)
 
             if progress > 0:
-                margin = 6
-                inner_width = capsule_width - margin * 2
-                inner_height = capsule_height - margin * 2
-                fill_width = int(inner_width * progress)
-                fill_rect = pygame.Rect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
-                pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - margin)
+                pad = 4
+                inner = capsule.inflate(-pad * 2, -pad * 2)
+                inner_w = int(inner.width * progress)
+                fill = pygame.Rect(inner.x, inner.y, inner_w, inner.height)
+                pygame.draw.rect(self.screen, (255, 200, 40), fill, border_radius=r - pad)
 
-            pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
+            pygame.draw.rect(self.screen, (60, 60, 60), capsule, width=2, border_radius=r)
 
-            score_text = self.font.render(str(self.score), True, (0, 0, 0))
-            text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
-            self.screen.blit(score_text, text_rect)
+            score = self.font.render(str(self.score), True, (20, 20, 20))
+            self.screen.blit(score, score.get_rect(center=capsule.center))
+
             
             pygame.display.flip()
             self.clock.tick(60)
