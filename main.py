@@ -328,8 +328,16 @@ class Game:
 
                 cell_center_x = grid_x * self.object_spacing
                 cell_center_y = grid_y * self.object_spacing
-                jitter_x = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
-                jitter_y = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
+                
+                distance_ahead = cell_center_y - self.player.world_y
+                if 100 < distance_ahead < 600 and rnd.random() < 0.4:
+                    offset_range = 100
+                    jitter_x = rnd.randint(-offset_range, offset_range)
+                    jitter_y = 0
+                else:
+                    jitter_x = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
+                    jitter_y = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
+                
                 world_x = cell_center_x + jitter_x
                 world_y = cell_center_y + jitter_y
 
@@ -397,6 +405,20 @@ class Game:
                                     world_x=world_x, world_y=world_y)
                 
                 temp_rect = temp_obj.get_rect()
+
+                collision = False
+                for island in self.islands.values():
+                    if temp_rect.colliderect(island.get_rect()):
+                        collision = True
+                        break
+                
+                if collision:
+                    continue
+                
+                if any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values()):
+                    continue
+
+                self.objects[grid_key] = temp_obj
 
                 collision = False
                 for island in self.islands.values():
