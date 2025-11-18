@@ -323,7 +323,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 spawn_chance = rnd.random()
                 
-                if spawn_chance >= 0.315:
+                if spawn_chance >= 0.48:
                     continue
 
                 cell_center_x = grid_x * self.object_spacing
@@ -348,77 +348,88 @@ class Game:
                 if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                     continue
 
-                if spawn_chance < 0.035:
+                if spawn_chance < 0.03:
                     temp_obj = Object(self.object_image,
                                     sprite_x=128, sprite_y=64,
                                     width=64, height=64,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.07:
+                elif spawn_chance < 0.06:
                     temp_obj = Object(self.object_image,
                                     sprite_x=386, sprite_y=76,
                                     width=60, height=47,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.105:
+                elif spawn_chance < 0.09:
                     temp_obj = Object(self.object_image,
                                     sprite_x=449, sprite_y=68,
                                     width=65, height=56,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.14:
+                elif spawn_chance < 0.12:
                     temp_obj = Object(self.object_image,
                                     sprite_x=512, sprite_y=77,
                                     width=63, height=47,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.175:
+                elif spawn_chance < 0.15:
                     temp_obj = Object(self.object_image,
                                     sprite_x=572, sprite_y=60,
                                     width=66, height=69,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.21:
+                elif spawn_chance < 0.18:
                     temp_obj = Object(self.object_image,
                                     sprite_x=641, sprite_y=71,
                                     width=62, height=56,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.24:
+                elif spawn_chance < 0.21:
                     temp_obj = Object(self.object_image,
                                     sprite_x=701, sprite_y=65,
                                     width=55, height=66,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.265:
+                elif spawn_chance < 0.24:
                     temp_obj = Object(self.object_image,
                                     sprite_x=382, sprite_y=16,
                                     width=64, height=46,
                                     world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.285:
+                elif spawn_chance < 0.27:
                     temp_obj = Object(self.object_image,
-                                      sprite_x=518, sprite_y=0,
-                                      width=48, height=64,
-                                      world_x=world_x, world_y=world_y)
-                elif spawn_chance < 0.3:
+                                    sprite_x=518, sprite_y=0,
+                                    width=48, height=64,
+                                    world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.30:
                     temp_obj = Object(self.object_image,
-                                      sprite_x=584, sprite_y=0,
-                                      width=51, height=64,
-                                      world_x=world_x, world_y=world_y)
-                else:
+                                    sprite_x=584, sprite_y=0,
+                                    width=51, height=64,
+                                    world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.33:
                     temp_obj = Object(self.object_image,
                                     sprite_x=453, sprite_y=18,
                                     width=58, height=43,
                                     world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.36:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=645, sprite_y=4,
+                                    width=62, height=52,
+                                    world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.39:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=708, sprite_y=10,
+                                    width=51, height=47,
+                                    world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.42:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=768, sprite_y=9,
+                                    width=60, height=47,
+                                    world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.45:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=832, sprite_y=10,
+                                    width=62, height=49,
+                                    world_x=world_x, world_y=world_y)
+                else:
+                    temp_obj = Object(self.object_image,
+                                    sprite_x=900, sprite_y=18,
+                                    width=51, height=37,
+                                    world_x=world_x, world_y=world_y)
                 
                 temp_rect = temp_obj.get_rect()
-
-                collision = False
-                for island in self.islands.values():
-                    if temp_rect.colliderect(island.get_rect()):
-                        collision = True
-                        break
-                
-                if collision:
-                    continue
-                
-                if any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values()):
-                    continue
-
-                self.objects[grid_key] = temp_obj
 
                 collision = False
                 for island in self.islands.values():
