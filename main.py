@@ -663,7 +663,7 @@ class Game:
             capsule_height = 40
             capsule_radius = capsule_height // 2
 
-            progress = min(self.score / 60.0, 1.0)
+            progress = min(self.score / 60.0, 0.5)
 
             capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
             pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
