@@ -68,61 +68,56 @@ class Background:
         if offset_x > 0 and offset_y > 0:
             screen.blit(self.background, (bg_width - offset_x, bg_height - offset_y))
         
+        screen_width = screen.get_width()
+        screen_height = screen.get_height()
         current_time = pygame.time.get_ticks() / 1000.0
+        
         for wave in self.waves:
             screen_x = wave['x'] - self.offset_x
             screen_y = wave['y'] - self.offset_y
             
-            ripple_offset = math.sin(current_time * 4 + wave['x'] * 0.01) * 2
-            screen_y += ripple_offset
-            
-            scaled_wave = pygame.transform.scale(self.wave, (
-                int(180 * wave['scale']),
-                int(180 * wave['scale'])
-            ))
-            scaled_wave.set_alpha(wave['alpha'])
-            
-            screen.blit(scaled_wave, (screen_x - 90, screen_y - 90))
+            if -200 < screen_x < screen_width + 200 and -200 < screen_y < screen_height + 200:
+                ripple_offset = math.sin(current_time * 4 + wave['x'] * 0.01) * 2
+                screen_y += ripple_offset
+                
+                if not hasattr(wave, 'cached_surface') or wave.get('last_scale') != wave['scale'] or wave.get('last_alpha') != wave['alpha']:
+                    scaled_wave = pygame.transform.scale(self.wave, (
+                        int(180 * wave['scale']),
+                        int(180 * wave['scale'])
+                    ))
+                    scaled_wave.set_alpha(wave['alpha'])
+                    wave['cached_surface'] = scaled_wave
+                    wave['last_scale'] = wave['scale']
+                    wave['last_alpha'] = wave['alpha']
+                
+                screen.blit(wave['cached_surface'], (screen_x - 90, screen_y - 90))
 
 
 class Object:
-    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y, shrink_factor=0.2):
         self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-        self.one = image.subsurface(self.sprite_rect)
+        self.one = image.subsurface(self.sprite_rect).convert_alpha()
         self.world_x = world_x
         self.world_y = world_y
         self.width = width
         self.height = height
+        self.shrink_factor = shrink_factor
+        self.collision_rect = None
     
     def draw(self, screen, offset_x, offset_y):
         screen_x = self.world_x - offset_x
         screen_y = self.world_y - offset_y
-        screen.blit(self.one, (screen_x, screen_y))
+        if -self.width < screen_x < screen.get_width() and -self.height < screen_y < screen.get_height():
+            screen.blit(self.one, (screen_x, screen_y))
     
     def get_rect(self):
-        return pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-
-
-class Island:
-    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
-        self.island = image.subsurface(self.sprite_rect)
-        self.world_x = world_x
-        self.world_y = world_y
-        self.width = width
-        self.height = height
-    
-    def draw(self, screen, offset_x, offset_y):
-        screen_x = self.world_x - offset_x
-        screen_y = self.world_y - offset_y
-        screen.blit(self.island, (screen_x, screen_y))
-    
-    def get_rect(self):
-        rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-        shrink_x = int(rect.width * 0.3)
-        shrink_y = int(rect.height * 0.3)
-        rect.inflate_ip(-shrink_x, -shrink_y)
-        return rect
+        if self.collision_rect is None:
+            rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = int(rect.width * self.shrink_factor)
+            shrink_y = int(rect.height * self.shrink_factor)
+            rect.inflate_ip(-shrink_x, -shrink_y)
+            self.collision_rect = rect
+        return self.collision_rect
 
 
 class Player:
@@ -158,17 +153,26 @@ class Player:
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
     
     def draw_trail(self, screen, offset_x, offset_y):
+        screen_width = screen.get_width()
+        screen_height = screen.get_height()
+        
         for particle in self.trail_particles:
             screen_x = particle['x'] - offset_x
             screen_y = particle['y'] - offset_y
             
-            alpha = particle['alpha']
-            size = int(particle['size'] * (alpha / 255))
-            
-            if size > 0:
-                surf = pygame.Surface((size, size), pygame.SRCALPHA)
-                pygame.draw.circle(surf, (255, 255, 255, alpha), (size // 2, size // 2), size // 2)
-                screen.blit(surf, (screen_x - size // 2, screen_y - size // 2))
+            if -50 < screen_x < screen_width + 50 and -50 < screen_y < screen_height + 50:
+                alpha = particle['alpha']
+                size = int(particle['size'] * (alpha / 255))
+                
+                if size > 0:
+                    if 'cached_surface' not in particle or particle.get('last_size') != size or particle.get('last_alpha') != alpha:
+                        surf = pygame.Surface((size, size), pygame.SRCALPHA)
+                        pygame.draw.circle(surf, (255, 255, 255, alpha), (size // 2, size // 2), size // 2)
+                        particle['cached_surface'] = surf
+                        particle['last_size'] = size
+                        particle['last_alpha'] = alpha
+                    
+                    screen.blit(particle['cached_surface'], (screen_x - size // 2, screen_y - size // 2))
    
     def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused, dt):
         if self.is_dead:
@@ -265,7 +269,7 @@ class Game:
         self.player_speed = 0
         self.max_player_speed = 5
         self.acceleration = 0.07    
-        self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN)
+        self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN | pygame.HWSURFACE | pygame.DOUBLEBUF)
         pygame.display.set_caption('Flash Fish')
         self.clock = pygame.time.Clock()
         self.running = True
@@ -309,8 +313,8 @@ class Game:
         spawn_range = int(self.spawn_radius // self.object_spacing)
 
         keys_to_remove = [key for key in self.objects.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 1
-                        or abs(key[1] - player_grid_y) > spawn_range + 1]
+                        if abs(key[0] - player_grid_x) > spawn_range + 2
+                        or abs(key[1] - player_grid_y) > spawn_range + 2]
         for key in keys_to_remove:
             del self.objects[key]
 
@@ -323,7 +327,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 spawn_chance = rnd.random()
                 
-                if spawn_chance >= 0.48:
+                if spawn_chance >= 0.51:
                     continue
 
                 cell_center_x = grid_x * self.object_spacing
@@ -423,6 +427,21 @@ class Game:
                                     sprite_x=832, sprite_y=10,
                                     width=62, height=49,
                                     world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.46:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=3, sprite_y=70,
+                                      width=56, height=53,
+                                      world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.47:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=65, sprite_y=68,
+                                      width=60, height=57,
+                                      world_x=world_x, world_y=world_y)
+                elif spawn_chance < 0.48:
+                    temp_obj = Object(self.object_image,
+                                      sprite_x=192, sprite_y=86,
+                                      width=61, height=34,
+                                      world_x=world_x, world_y=world_y)
                 else:
                     temp_obj = Object(self.object_image,
                                     sprite_x=900, sprite_y=18,
@@ -451,8 +470,8 @@ class Game:
         spawn_range = int(self.spawn_radius // self.island_spacing) + 1
         
         keys_to_remove = [key for key in self.islands.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 1
-                        or abs(key[1] - player_grid_y) > spawn_range + 1]
+                        if abs(key[0] - player_grid_x) > spawn_range + 2
+                        or abs(key[1] - player_grid_y) > spawn_range + 2]
         for key in keys_to_remove:
             del self.islands[key]
 
@@ -483,24 +502,26 @@ class Game:
                     continue
 
                 if spawn_type < 0.15:
-                    island = Island(
+                    island = Object(
                         self.object_image,
                         sprite_x=385,
                         sprite_y=128,
                         width=191,
                         height=124,
                         world_x=world_x,
-                        world_y=world_y
+                        world_y=world_y,
+                        shrink_factor=0.3
                     )
                 else:
-                    island = Island(
+                    island = Object(
                         self.object_image,
                         sprite_x=575,
                         sprite_y=136,
                         width=190,
                         height=117,
                         world_x=world_x,
-                        world_y=world_y
+                        world_y=world_y,
+                        shrink_factor=0.3
                     )
                 
                 collision = False
@@ -516,8 +537,22 @@ class Game:
         player_rect = self.player.get_rect()
         
         for obj in self.objects.values():
-            if player_rect.colliderect(obj.get_rect()):
-                return True
+            obj_rect = obj.get_rect()
+            dx = abs(player_rect.centerx - obj_rect.centerx)
+            dy = abs(player_rect.centery - obj_rect.centery)
+            
+            if dx < 200 and dy < 200:
+                if player_rect.colliderect(obj_rect):
+                    return True
+        
+        for island in self.islands.values():
+            island_rect = island.get_rect()
+            dx = abs(player_rect.centerx - island_rect.centerx)
+            dy = abs(player_rect.centery - island_rect.centery)
+            
+            if dx < 300 and dy < 300:
+                if player_rect.colliderect(island_rect):
+                    return True
         
         for island in self.islands.values():
             if player_rect.colliderect(island.get_rect()):
@@ -553,7 +588,7 @@ class Game:
     
     def run(self):
         while self.running:
-            dt = self.clock.tick(60) / 1000.0
+            dt = self.clock.tick(64) / 1000.0
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -632,7 +667,7 @@ class Game:
             capsule_height = 40
             capsule_radius = capsule_height // 2
 
-            progress = min(self.score / 60.0, 1.0)
+            progress = min(self.score / 60.0, 0.5)
 
             capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
             pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
