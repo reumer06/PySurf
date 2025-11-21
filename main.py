@@ -554,6 +554,10 @@ class Game:
                 if player_rect.colliderect(island_rect):
                     return True
         
+        for island in self.islands.values():
+            if player_rect.colliderect(island.get_rect()):
+                return True
+        
         return False
     
     def restart_game(self):
