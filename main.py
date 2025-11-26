@@ -310,8 +310,8 @@ class Game:
         spawn_range = int(self.spawn_radius // self.object_spacing)
 
         keys_to_remove = [key for key in self.objects.keys()
-                          if abs(key[0] - player_grid_x) > spawn_range + 2
-                          or abs(key[1] - player_grid_y) > spawn_range + 2]
+                        if abs(key[0] - player_grid_x) > spawn_range + 2
+                        or abs(key[1] - player_grid_y) > spawn_range + 2]
         for key in keys_to_remove:
             del self.objects[key]
 
@@ -324,7 +324,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 spawn_chance = rnd.random()
                 
-                if spawn_chance >= 0.51:
+                if spawn_chance >= 0.63:
                     continue
 
                 cell_center_x = grid_x * self.object_spacing
@@ -379,14 +379,20 @@ class Game:
                     temp_obj = Object(self.object_image, 768, 9, 60, 47, world_x, world_y)
                 elif spawn_chance < 0.45:
                     temp_obj = Object(self.object_image, 832, 10, 62, 49, world_x, world_y)
-                elif spawn_chance < 0.46:
-                    temp_obj = Object(self.object_image, 3, 70, 56, 53, world_x, world_y)
-                elif spawn_chance < 0.47:
-                    temp_obj = Object(self.object_image, 65, 68, 60, 57, world_x, world_y)
                 elif spawn_chance < 0.48:
+                    temp_obj = Object(self.object_image, 3, 70, 56, 53, world_x, world_y)
+                elif spawn_chance < 0.51:
+                    temp_obj = Object(self.object_image, 65, 68, 60, 57, world_x, world_y)
+                elif spawn_chance < 0.54:
                     temp_obj = Object(self.object_image, 192, 86, 61, 34, world_x, world_y)
+                elif spawn_chance < 0.57:
+                    temp_obj = Object(self.object_image, 258, 67, 61, 58, world_x, world_y)
+                elif spawn_chance < 0.60:
+                    temp_obj = Object(self.object_image, 318, 79, 66, 45, world_x, world_y)
+                elif spawn_chance < 0.63:
+                    temp_obj = Object(self.object_image, 769, 79, 61, 44, world_x, world_y)
                 else:
-                    temp_obj = Object(self.object_image, 900, 18, 51, 37, world_x, world_y)
+                    temp_obj = Object(self.object_image, 830, 65, 65, 58, world_x, world_y)
                 
                 temp_rect = temp_obj.get_rect()
                 collision = False
