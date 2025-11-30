@@ -348,7 +348,6 @@ class Game:
                     continue
                 if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                     continue
-
                 if spawn_chance < 0.03:
                     temp_obj = Object(self.object_image, 128, 64, 64, 64, world_x, world_y)
                 elif spawn_chance < 0.06:
@@ -391,6 +390,8 @@ class Game:
                     temp_obj = Object(self.object_image, 318, 79, 66, 45, world_x, world_y)
                 elif spawn_chance < 0.63:
                     temp_obj = Object(self.object_image, 769, 79, 61, 44, world_x, world_y)
+                elif spawn_chance < __:
+                    temp_obj = Object(self.object_image,895,82,65,42,world_x,world_y)
                 else:
                     temp_obj = Object(self.object_image, 830, 65, 65, 58, world_x, world_y)
                 
