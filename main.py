@@ -18,11 +18,18 @@ class Background:
         wave_rect = pygame.Rect(1540, 0, 180, 180)
         self.wave_original = objects_image.subsurface(wave_rect)
         self.wave = pygame.transform.scale(self.wave_original, (100, 100))
+        swap_rect = pygame.Rect(1722, 0, 195, 191)
+        self.swap_sprite = objects_image.subsurface(swap_rect)
 
         self.waves = []
         self.last_wave_time = 0
         self.wave_spawn_delay = 0.2
         self.max_waves = 30
+
+        self.swaps = []
+        self.last_swap_time = 0
+        self.swap_spawn_delay = 7.0
+        self.max_swaps = 10
 
     def update(self, dx, dy, player_world_x, player_world_y):
         self.offset_x += dx
@@ -65,6 +72,31 @@ class Background:
             if wave['alpha'] <= 0 and not wave['fade_in']:
                 self.waves.remove(wave)
 
+        if current_time - self.last_swap_time >= self.swap_spawn_delay:
+            base_x = player_world_x + random.randint(-900, 900)
+            base_y = player_world_y + random.randint(-700, 700)
+            offset = 100
+            pair = [
+                {'x': base_x - offset, 'y': base_y},
+                {'x': base_x + offset, 'y': base_y}
+            ]
+            for p in pair:
+                self.swaps.append({
+                    'x': p['x'],
+                    'y': p['y'],
+                    'vx': random.uniform(-0.05, 0.05),
+                    'vy': random.uniform(-0.03, 0.03),
+                    'alpha': 255,
+                    'scale': 1.0,
+                })
+            if len(self.swaps) > self.max_swaps:
+                self.swaps = self.swaps[-self.max_swaps:]
+            self.last_swap_time = current_time
+
+        for s in self.swaps:
+            s['x'] += s['vx']
+            s['y'] += s['vy']
+
     def draw(self, screen):
         bg_width = self.background.get_width()
         bg_height = self.background.get_height()
@@ -95,6 +127,20 @@ class Background:
                         surf = pygame.transform.scale(self.wave_original, (scale_size, scale_size))
                         surf.set_alpha(alpha)
                         screen.blit(surf, (screen_x - scale_size//2, screen_y - scale_size//2))
+
+        for s in self.swaps:
+            sx = s['x'] - self.offset_x
+            sy = s['y'] - self.offset_y
+            if -250 < sx < screen_width + 250 and -250 < sy < screen_height + 250:
+                if 'cached_surface' not in s or s.get('last_scale') != s['scale'] or s.get('last_alpha') != s['alpha']:
+                    w = int(195 * s['scale'])
+                    h = int(191 * s['scale'])
+                    sprite = pygame.transform.scale(self.swap_sprite, (w, h))
+                    sprite.set_alpha(s['alpha'])
+                    s['cached_surface'] = sprite
+                    s['last_scale'] = s['scale']
+                    s['last_alpha'] = s['alpha']
+                screen.blit(s['cached_surface'], (sx - s['cached_surface'].get_width() // 2, sy - s['cached_surface'].get_height() // 2))
 
 
 class Object:
