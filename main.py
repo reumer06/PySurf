@@ -264,6 +264,9 @@ class Game:
         self.last_spawn_pos = (0, 0)
         self.spawn_threshold = 150
         self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
+        self.show_scorecard = False
+        self.pause_start_time = None
+        self.pause_accumulated = 0
    
     def spawn_objects_around_player(self):
         player_grid_x = int(self.player.world_x // self.object_spacing)
@@ -543,10 +546,52 @@ class Game:
         self.player_speed = 0
         self.score = 0
         self.game_start_time = None
+        self.show_scorecard = False
+        self.pause_start_time = None
+        self.pause_accumulated = 0
+
+    def get_elapsed_time_ms(self):
+        if self.game_start_time is None:
+            return 0
+        current_ticks = pygame.time.get_ticks()
+        paused_extra = 0
+        if self.pause_start_time is not None:
+            paused_extra = current_ticks - self.pause_start_time
+        elapsed = current_ticks - self.game_start_time - self.pause_accumulated - paused_extra
+        return max(0, elapsed)
+
+    def get_elapsed_time_seconds(self):
+        return self.get_elapsed_time_ms() / 1000.0
+
+    def draw_scorecard(self):
+        overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 160))
+        self.screen.blit(overlay, (0, 0))
+
+        title_font = pygame.font.Font(None, 80)
+        body_font = pygame.font.Font(None, 40)
+        hint_font = pygame.font.Font(None, 30)
+
+        center_x = self.WINDOW_WIDTH // 2
+        center_y = self.WINDOW_HEIGHT // 2
+
+        score_value = body_font.render(f'Score: {self.score}', True, (235, 240, 255))
+        score_rect = score_value.get_rect(center=(center_x, center_y - 30))
+        self.screen.blit(score_value, score_rect)
+
+        elapsed_seconds = int(self.get_elapsed_time_seconds())
+        time_value = body_font.render(f'Time: {elapsed_seconds}s', True, (235, 240, 255))
+        time_rect = time_value.get_rect(center=(center_x, center_y + 20))
+        self.screen.blit(time_value, time_rect)
+
+        hint = hint_font.render('Release W to resume surfing', True, (215, 225, 240))
+        hint_rect = hint.get_rect(center=(center_x, center_y + 90))
+        self.screen.blit(hint, hint_rect)
     
     def run(self):
         while self.running:
             dt = self.clock.tick(64) / 1000.0
+            previously_paused = self.show_scorecard
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -573,6 +618,14 @@ class Game:
                 if self.game_start_time is None and not self.player.is_dead:
                     self.game_start_time = pygame.time.get_ticks()
 
+            self.show_scorecard = is_paused
+            if self.show_scorecard and not previously_paused:
+                self.pause_start_time = pygame.time.get_ticks()
+            elif not self.show_scorecard and previously_paused and self.pause_start_time is not None:
+                if self.game_start_time is not None:
+                    self.pause_accumulated += pygame.time.get_ticks() - self.pause_start_time
+                self.pause_start_time = None
+
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
                 moving_left = True
@@ -588,17 +641,18 @@ class Game:
                 dt
             )
 
-            self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
-            self.spawn_islands_around_player()
-            self.spawn_objects_around_player()
-            
-            if self.game_start_time is not None and not self.player.is_dead:
-                elapsed_time = (pygame.time.get_ticks() - self.game_start_time) / 1000.0
-                self.score = int(elapsed_time)
+            if not is_paused:
+                self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
+                self.spawn_islands_around_player()
+                self.spawn_objects_around_player()
+                
+                if self.game_start_time is not None and not self.player.is_dead:
+                    elapsed_time = self.get_elapsed_time_seconds()
+                    self.score = int(elapsed_time)
 
-            if self.check_collisions() and not self.player.is_dead:
-                self.player.die()
-                self.death_time = pygame.time.get_ticks()
+                if self.check_collisions() and not self.player.is_dead:
+                    self.player.die()
+                    self.death_time = pygame.time.get_ticks()
 
             if self.player.is_dead and self.death_time:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
@@ -640,6 +694,9 @@ class Game:
             score_text = self.font.render(str(self.score), True, (0, 0, 0))
             text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
             self.screen.blit(score_text, text_rect)
+
+            if self.show_scorecard:
+                self.draw_scorecard()
 
             
             pygame.display.flip()
