@@ -7,7 +7,6 @@ import os
 
 pygame.mixer.pre_init(44100, -16, 2, 512)
 
-
 class Background:
     def __init__(self, image_path, screen_width, screen_height):
         self.screen_width = screen_width
@@ -21,12 +20,20 @@ class Background:
 
         objects_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
         wave_rect = pygame.Rect(1540, 0, 180, 180)
-        self.wave = objects_image.subsurface(wave_rect)
+        self.wave_original = objects_image.subsurface(wave_rect)
+        self.wave = pygame.transform.scale(self.wave_original, (100, 100))
+        swap_rect = pygame.Rect(1722, 0, 195, 191)
+        self.swap_sprite = objects_image.subsurface(swap_rect)
 
         self.waves = []
         self.last_wave_time = 0
-        self.wave_spawn_delay = 0.5
-        self.max_waves = 20
+        self.wave_spawn_delay = 0.2
+        self.max_waves = 30
+
+        self.swaps = []
+        self.last_swap_time = 0
+        self.swap_spawn_delay = 7.0
+        self.max_swaps = 10
 
     def update(self, dx, dy, player_world_x, player_world_y):
         self.offset_x += dx
@@ -39,7 +46,37 @@ class Background:
         for wave in self.waves:
             wave['x'] += wave['vx']
             wave['y'] += wave['vy']
-            wave['alpha'] = max(0, wave['alpha'] - 2)
+            
+            if wave['fade_in']:
+                wave['alpha'] += 5
+                if wave['alpha'] >= 150:
+                    wave['fade_in'] = False
+            else:
+                wave['alpha'] -= 1
+                
+            if wave['alpha'] <= 0 and not wave['fade_in']:
+                self.waves.remove(wave)
+
+        if current_time - self.last_swap_time >= self.swap_spawn_delay:
+            base_x = player_world_x + random.randint(-900, 900)
+            base_y = player_world_y + random.randint(-700, 700)
+            offset = 100
+            pair = [
+                {'x': base_x - offset, 'y': base_y},
+                {'x': base_x + offset, 'y': base_y}
+            ]
+            for p in pair:
+                self.swaps.append({
+                    'x': p['x'],
+                    'y': p['y'],
+                    'vx': random.uniform(-0.05, 0.05),
+                    'vy': random.uniform(-0.03, 0.03),
+                    'alpha': 255,
+                    'scale': 1.0,
+                })
+            if len(self.swaps) > self.max_swaps:
+                self.swaps = self.swaps[-self.max_swaps:]
+            self.last_swap_time = current_time
 
     def spawn_waves(self, current_time, player_world_x, player_world_y):
         for _ in range(4):
@@ -83,21 +120,28 @@ class Background:
             screen_x = wave['x'] - self.offset_x
             screen_y = wave['y'] - self.offset_y
             
-            if -200 < screen_x < screen_width + 200 and -200 < screen_y < screen_height + 200:
-                ripple_offset = math.sin(current_time * 4 + wave['x'] * 0.01) * 2
-                screen_y += ripple_offset
-                
-                if not hasattr(wave, 'cached_surface') or wave.get('last_scale') != wave['scale'] or wave.get('last_alpha') != wave['alpha']:
-                    scaled_wave = pygame.transform.scale(self.wave, (
-                        int(180 * wave['scale']),
-                        int(180 * wave['scale'])
-                    ))
-                    scaled_wave.set_alpha(wave['alpha'])
-                    wave['cached_surface'] = scaled_wave
-                    wave['last_scale'] = wave['scale']
-                    wave['last_alpha'] = wave['alpha']
-                
-                screen.blit(wave['cached_surface'], (screen_x - 90, screen_y - 90))
+            if -150 < screen_x < screen_width + 150 and -150 < screen_y < screen_height + 150:
+                alpha = max(0, min(255, wave['alpha']))
+                if alpha > 0:
+                    scale_size = int(100 * wave['scale'])
+                    if scale_size > 0:
+                        surf = pygame.transform.scale(self.wave_original, (scale_size, scale_size))
+                        surf.set_alpha(alpha)
+                        screen.blit(surf, (screen_x - scale_size//2, screen_y - scale_size//2))
+
+        for s in self.swaps:
+            sx = s['x'] - self.offset_x
+            sy = s['y'] - self.offset_y
+            if -250 < sx < screen_width + 250 and -250 < sy < screen_height + 250:
+                if 'cached_surface' not in s or s.get('last_scale') != s['scale'] or s.get('last_alpha') != s['alpha']:
+                    w = int(195 * s['scale'])
+                    h = int(191 * s['scale'])
+                    sprite = pygame.transform.scale(self.swap_sprite, (w, h))
+                    sprite.set_alpha(s['alpha'])
+                    s['cached_surface'] = sprite
+                    s['last_scale'] = s['scale']
+                    s['last_alpha'] = s['alpha']
+                screen.blit(s['cached_surface'], (sx - s['cached_surface'].get_width() // 2, sy - s['cached_surface'].get_height() // 2))
 
 
 class Object:
@@ -239,7 +283,7 @@ class Game:
         self.score = 0
         self.game_start_time = None
         self.font = pygame.font.Font(None, 36)
-       
+        
         self.background = Background(
             join('resources', 'surf', 'bg.png'),
             self.WINDOW_WIDTH, self.WINDOW_HEIGHT
@@ -263,8 +307,6 @@ class Game:
         self.object_spacing = 300
         self.island_spacing = 800
         self.spawn_radius = 1200
-        self.last_spawn_pos = (0, 0)
-        self.spawn_threshold = 150
         self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
         self.show_scorecard = False
         self.pause_start_time = None
@@ -290,7 +332,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
                 spawn_chance = rnd.random()
                 
-                if spawn_chance >= 0.51:
+                if spawn_chance >= 0.63:
                     continue
 
                 cell_center_x = grid_x * self.object_spacing
@@ -314,7 +356,6 @@ class Game:
                     continue
                 if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                     continue
-
                 if spawn_chance < 0.03:
                     temp_obj = Object(self.object_image, 128, 64, 64, 64, world_x, world_y)
                 elif spawn_chance < 0.06:
@@ -355,16 +396,12 @@ class Game:
                     temp_obj = Object(self.object_image, 900, 18, 51, 37, world_x, world_y)
                 
                 temp_rect = temp_obj.get_rect()
-
                 collision = False
                 for island in self.islands.values():
                     if temp_rect.colliderect(island.get_rect()):
                         collision = True
                         break
-                
-                if collision:
-                    continue
-                
+                if collision: continue
                 if any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values()):
                     continue
 
@@ -376,8 +413,8 @@ class Game:
         spawn_range = int(self.spawn_radius // self.island_spacing) + 1
         
         keys_to_remove = [key for key in self.islands.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 2
-                        or abs(key[1] - player_grid_y) > spawn_range + 2]
+                          if abs(key[0] - player_grid_x) > spawn_range + 2
+                          or abs(key[1] - player_grid_y) > spawn_range + 2]
         for key in keys_to_remove:
             del self.islands[key]
 
@@ -425,29 +462,12 @@ class Game:
 
     def check_collisions(self):
         player_rect = self.player.get_rect()
-        
         for obj in self.objects.values():
-            obj_rect = obj.get_rect()
-            dx = abs(player_rect.centerx - obj_rect.centerx)
-            dy = abs(player_rect.centery - obj_rect.centery)
-            
-            if dx < 200 and dy < 200:
-                if player_rect.colliderect(obj_rect):
-                    return True
-        
-        for island in self.islands.values():
-            island_rect = island.get_rect()
-            dx = abs(player_rect.centerx - island_rect.centerx)
-            dy = abs(player_rect.centery - island_rect.centery)
-            
-            if dx < 300 and dy < 300:
-                if player_rect.colliderect(island_rect):
-                    return True
-        
+            if player_rect.colliderect(obj.get_rect()):
+                return True
         for island in self.islands.values():
             if player_rect.colliderect(island.get_rect()):
                 return True
-        
         return False
     
     def restart_game(self):
@@ -470,7 +490,6 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
-        self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
         self.score = 0
@@ -597,13 +616,11 @@ class Game:
             self.player.draw(self.screen)
             
             self.font = pygame.font.SysFont("verdana", 24)
-
             capsule_x = self.WINDOW_WIDTH // 2 - 60
             capsule_y = 10
             capsule_width = 120
             capsule_height = 40
             capsule_radius = capsule_height // 2
-
             progress = min(self.score / 60.0, 0.5)
 
             capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
@@ -630,7 +647,6 @@ class Game:
             pygame.display.flip()
 
         pygame.quit()
-
 
 game = Game()
 game.run()
