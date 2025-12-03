@@ -2,6 +2,10 @@ import pygame
 from os.path import join
 import math
 import random
+import json
+import os
+
+pygame.mixer.pre_init(44100, -16, 2, 512)
 
 class Background:
     def __init__(self, image_path, screen_width, screen_height):
@@ -37,26 +41,7 @@ class Background:
 
         current_time = pygame.time.get_ticks() / 1000.0
         if current_time - self.last_wave_time >= self.wave_spawn_delay:
-            spawn_angle = random.uniform(0, math.pi * 2)
-            spawn_dist = random.uniform(400, 800)
-            wave_x = player_world_x + math.cos(spawn_angle) * spawn_dist
-            wave_y = player_world_y + math.sin(spawn_angle) * spawn_dist
-            
-            self.waves.append({
-                'x': wave_x,
-                'y': wave_y,
-                'vx': random.uniform(-0.3, 0.3),
-                'vy': random.uniform(-0.1, 0.1),
-                'alpha': 0,
-                'fade_in': True,
-                'scale': random.uniform(0.5, 1.5),
-                'life': 255
-            })
-
-            if len(self.waves) > self.max_waves:
-                self.waves.pop(0)
-
-            self.last_wave_time = current_time
+            self.spawn_waves(current_time, player_world_x, player_world_y)
 
         for wave in self.waves:
             wave['x'] += wave['vx']
@@ -93,11 +78,26 @@ class Background:
                 self.swaps = self.swaps[-self.max_swaps:]
             self.last_swap_time = current_time
 
-        for s in self.swaps:
-            s['x'] += s['vx']
-            s['y'] += s['vy']
+    def spawn_waves(self, current_time, player_world_x, player_world_y):
+        for _ in range(4):
+            wave_x = player_world_x + random.randint(-600, 600)
+            wave_y = player_world_y + random.randint(-400, 400)
+            self.waves.append({
+                'x': wave_x,
+                'y': wave_y,
+                'vx': random.uniform(-0.5, 0.5),
+                'vy': random.uniform(-0.2, 0.2),
+                'alpha': 255,
+                'scale': random.uniform(0.8, 1.2),
+                'spawn_time': current_time
+            })
 
-    def draw(self, screen):
+        if len(self.waves) > self.max_waves:
+            self.waves = self.waves[-self.max_waves:]
+
+        self.last_wave_time = current_time
+
+    def draw(self, screen, player_world_x, player_world_y):
         bg_width = self.background.get_width()
         bg_height = self.background.get_height()
         
@@ -114,7 +114,8 @@ class Background:
         
         screen_width = screen.get_width()
         screen_height = screen.get_height()
-        
+        current_time = pygame.time.get_ticks() / 1000.0
+
         for wave in self.waves:
             screen_x = wave['x'] - self.offset_x
             screen_y = wave['y'] - self.offset_y
@@ -194,31 +195,10 @@ class Player:
         self.world_x = start_x
         self.world_y = start_y
         self.is_dead = False
-        
-        self.trail_particles = []
-        self.trail_spawn_timer = 0
-        self.trail_spawn_interval = 0.05
-    
+   
     def draw(self, screen):
         screen.blit(self.current_fish, (self.rect.x, self.rect.y))
-    
-    def draw_trail(self, screen, offset_x, offset_y):
-        screen_width = screen.get_width()
-        screen_height = screen.get_height()
-        
-        for particle in self.trail_particles:
-            screen_x = particle['x'] - offset_x
-            screen_y = particle['y'] - offset_y
-            
-            if -50 < screen_x < screen_width + 50 and -50 < screen_y < screen_height + 50:
-                alpha = int(particle['alpha'])
-                size = int(particle['size'] * (alpha / 255))
-                
-                if size > 0:
-                    surf = pygame.Surface((size, size), pygame.SRCALPHA)
-                    pygame.draw.circle(surf, (255, 255, 255, alpha), (size // 2, size // 2), size // 2)
-                    screen.blit(surf, (screen_x - size // 2, screen_y - size // 2))
-
+   
     def update(self, dx, dy, screen_width, screen_height, moving_left, moving_right, is_paused, dt):
         if self.is_dead:
             return 0, 0
@@ -239,26 +219,6 @@ class Player:
        
         self.world_x += dx
         self.world_y += dy
-        
-        if dy > 0 and not is_paused:
-            self.trail_spawn_timer += dt
-            
-            if self.trail_spawn_timer >= self.trail_spawn_interval:
-                for _ in range(2):
-                    offset_x = random.randint(-10, 10)
-                    offset_y = random.randint(-5, 5)
-                    self.trail_particles.append({
-                        'x': self.world_x + self.rect.width // 2 + offset_x,
-                        'y': self.world_y + self.rect.height // 2 + offset_y,
-                        'alpha': 180,
-                        'size': random.randint(8, 16)
-                    })
-                self.trail_spawn_timer = 0
-        
-        for particle in self.trail_particles:
-            particle['alpha'] -= 3
-        
-        self.trail_particles = [p for p in self.trail_particles if p['alpha'] > 0]
         
         edge_threshold_x = screen_width // 3
         edge_threshold_y = screen_height // 3
@@ -315,7 +275,7 @@ class Game:
         self.max_player_speed = 5
         self.acceleration = 0.07    
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN | pygame.HWSURFACE | pygame.DOUBLEBUF)
-        pygame.display.set_caption('Flash Fish')
+        pygame.display.set_caption('Py Surf')
         self.clock = pygame.time.Clock()
         self.running = True
         self.death_time = None
@@ -341,7 +301,6 @@ class Game:
             start_x=self.WINDOW_WIDTH // 2 - 32,
             start_y=200
         )
-        
         self.objects = {}
         self.islands = {}
         
@@ -349,6 +308,9 @@ class Game:
         self.island_spacing = 800
         self.spawn_radius = 1200
         self.object_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
+        self.show_scorecard = False
+        self.pause_start_time = None
+        self.pause_accumulated = 0
    
     def spawn_objects_around_player(self):
         player_grid_x = int(self.player.world_x // self.object_spacing)
@@ -424,22 +386,14 @@ class Game:
                     temp_obj = Object(self.object_image, 768, 9, 60, 47, world_x, world_y)
                 elif spawn_chance < 0.45:
                     temp_obj = Object(self.object_image, 832, 10, 62, 49, world_x, world_y)
-                elif spawn_chance < 0.48:
+                elif spawn_chance < 0.46:
                     temp_obj = Object(self.object_image, 3, 70, 56, 53, world_x, world_y)
-                elif spawn_chance < 0.51:
+                elif spawn_chance < 0.47:
                     temp_obj = Object(self.object_image, 65, 68, 60, 57, world_x, world_y)
-                elif spawn_chance < 0.54:
+                elif spawn_chance < 0.48:
                     temp_obj = Object(self.object_image, 192, 86, 61, 34, world_x, world_y)
-                elif spawn_chance < 0.57:
-                    temp_obj = Object(self.object_image, 258, 67, 61, 58, world_x, world_y)
-                elif spawn_chance < 0.60:
-                    temp_obj = Object(self.object_image, 318, 79, 66, 45, world_x, world_y)
-                elif spawn_chance < 0.63:
-                    temp_obj = Object(self.object_image, 769, 79, 61, 44, world_x, world_y)
-                elif spawn_chance < __:
-                    temp_obj = Object(self.object_image,895,82,65,42,world_x,world_y)
                 else:
-                    temp_obj = Object(self.object_image, 830, 65, 65, 58, world_x, world_y)
+                    temp_obj = Object(self.object_image, 900, 18, 51, 37, world_x, world_y)
                 
                 temp_rect = temp_obj.get_rect()
                 collision = False
@@ -492,6 +446,8 @@ class Game:
 
                 if spawn_type < 0.15:
                     island = Object(self.object_image, 385, 128, 191, 124, world_x, world_y, 0.3)
+                elif spawn_type < 0.21:
+                    island = Object(self.object_image, 772, 139, 182, 111, world_x, world_y, 0.3)
                 else:
                     island = Object(self.object_image, 575, 136, 190, 117, world_x, world_y, 0.3)
                 
@@ -538,10 +494,51 @@ class Game:
         self.player_speed = 0
         self.score = 0
         self.game_start_time = None
+        self.show_scorecard = False
+        self.pause_start_time = None
+        self.pause_accumulated = 0
+
+    def get_elapsed_time_ms(self):
+        if self.game_start_time is None:
+            return 0
+        current_ticks = pygame.time.get_ticks()
+        paused_extra = 0
+        if self.pause_start_time is not None:
+            paused_extra = current_ticks - self.pause_start_time
+        elapsed = current_ticks - self.game_start_time - self.pause_accumulated - paused_extra
+        return max(0, elapsed)
+
+    def get_elapsed_time_seconds(self):
+        return self.get_elapsed_time_ms() / 1000.0
+
+    def draw_scorecard(self):
+        overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 160))
+        self.screen.blit(overlay, (0, 0))
+
+        body_font = pygame.font.Font(None, 40)
+        hint_font = pygame.font.Font(None, 30)
+
+        center_x = self.WINDOW_WIDTH // 2
+        center_y = self.WINDOW_HEIGHT // 2
+
+        score_value = body_font.render(f'Score: {self.score}', True, (235, 240, 255))
+        score_rect = score_value.get_rect(center=(center_x, center_y - 30))
+        self.screen.blit(score_value, score_rect)
+
+        elapsed_seconds = int(self.get_elapsed_time_seconds())
+        time_value = body_font.render(f'Time: {elapsed_seconds}s', True, (235, 240, 255))
+        time_rect = time_value.get_rect(center=(center_x, center_y + 20))
+        self.screen.blit(time_value, time_rect)
+
+        hint = hint_font.render('Release W to resume surfing', True, (215, 225, 240))
+        hint_rect = hint.get_rect(center=(center_x, center_y + 90))
+        self.screen.blit(hint, hint_rect)
     
     def run(self):
         while self.running:
             dt = self.clock.tick(64) / 1000.0
+            previously_paused = self.show_scorecard
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -568,6 +565,14 @@ class Game:
                 if self.game_start_time is None and not self.player.is_dead:
                     self.game_start_time = pygame.time.get_ticks()
 
+            self.show_scorecard = is_paused
+            if self.show_scorecard and not previously_paused:
+                self.pause_start_time = pygame.time.get_ticks()
+            elif not self.show_scorecard and previously_paused and self.pause_start_time is not None:
+                if self.game_start_time is not None:
+                    self.pause_accumulated += pygame.time.get_ticks() - self.pause_start_time
+                self.pause_start_time = None
+
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
                 moving_left = True
@@ -583,17 +588,18 @@ class Game:
                 dt
             )
 
-            self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
-            self.spawn_islands_around_player()
-            self.spawn_objects_around_player()
-            
-            if self.game_start_time is not None and not self.player.is_dead:
-                elapsed_time = (pygame.time.get_ticks() - self.game_start_time) / 1000.0
-                self.score = int(elapsed_time)
+            if not is_paused:
+                self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
+                self.spawn_islands_around_player()
+                self.spawn_objects_around_player()
+                
+                if self.game_start_time is not None and not self.player.is_dead:
+                    elapsed_time = self.get_elapsed_time_seconds()
+                    self.score = int(elapsed_time)
 
-            if self.check_collisions() and not self.player.is_dead:
-                self.player.die()
-                self.death_time = pygame.time.get_ticks()
+                if self.check_collisions() and not self.player.is_dead:
+                    self.player.die()
+                    self.death_time = pygame.time.get_ticks()
 
             if self.player.is_dead and self.death_time:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
@@ -601,10 +607,7 @@ class Game:
                     self.restart_game()
 
             self.screen.fill("#08c2df")
-            self.background.draw(self.screen)
-            
-            self.player.draw_trail(self.screen, self.background.offset_x, self.background.offset_y)
-            
+            self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             for island in self.islands.values():
                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
@@ -637,6 +640,10 @@ class Game:
             text_rect = score_text.get_rect(center=(capsule_x + capsule_width // 2, capsule_y + capsule_height // 2))
             self.screen.blit(score_text, text_rect)
 
+            if self.show_scorecard:
+                self.draw_scorecard()
+
+            
             pygame.display.flip()
 
         pygame.quit()
