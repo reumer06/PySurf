@@ -34,28 +34,34 @@ class Background:
 
         current_time = pygame.time.get_ticks() / 1000.0
         if current_time - self.last_wave_time >= self.wave_spawn_delay:
-            for _ in range(4):
-                wave_x = player_world_x + random.randint(-600, 600)
-                wave_y = player_world_y + random.randint(-400, 400)
-                self.waves.append({
-                    'x': wave_x,
-                    'y': wave_y,
-                    'vx': random.uniform(-0.5, 0.5),
-                    'vy': random.uniform(-0.2, 0.2),
-                    'alpha': 255,
-                    'scale': random.uniform(0.8, 1.2),
-                    'spawn_time': current_time
-                })
-
-            if len(self.waves) > self.max_waves:
-                self.waves = self.waves[-self.max_waves:]
-
-            self.last_wave_time = current_time
+            self.spawn_waves(current_time, player_world_x, player_world_y)
 
         for wave in self.waves:
             wave['x'] += wave['vx']
             wave['y'] += wave['vy']
             wave['alpha'] = max(0, wave['alpha'] - 2)
+
+    def spawn_waves(self, current_time, player_world_x, player_world_y):
+        for _ in range(4):
+            wave_x = player_world_x + random.randint(-600, 600)
+            wave_y = player_world_y + random.randint(-400, 400)
+            self.waves.append({
+                'x': wave_x,
+                'y': wave_y,
+                'vx': random.uniform(-0.5, 0.5),
+                'vy': random.uniform(-0.2, 0.2),
+                'alpha': 255,
+                'scale': random.uniform(0.8, 1.2),
+                'spawn_time': current_time
+            })
+
+        if len(self.waves) > self.max_waves:
+            self.waves = self.waves[-self.max_waves:]
+
+        self.last_wave_time = current_time
+
+    def spwan_swap(self):
+        pass
 
     def draw(self, screen, player_world_x, player_world_y):
         bg_width = self.background.get_width()
