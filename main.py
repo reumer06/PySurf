@@ -407,6 +407,8 @@ class Game:
 
                 if spawn_type < 0.15:
                     island = Object(self.object_image, 385, 128, 191, 124, world_x, world_y, 0.3)
+                elif spawn_type < 0.21:
+                    island = Object(self.object_image, 772, 139, 182, 111, world_x, world_y, 0.3)
                 else:
                     island = Object(self.object_image, 575, 136, 190, 117, world_x, world_y, 0.3)
                 
