@@ -28,23 +28,13 @@ class Background:
         self.wave_spawn_delay = 0.5
         self.max_waves = 20
 
-        swap_rect = pygame.Rect(1725, 0, 193, 128)
-        self.swap_surface = objects_image.subsurface(swap_rect)
-        self.swap_width = swap_rect.width
-        self.swap_height = swap_rect.height
-        self.swamps = {}
-        self.swamp_spacing = 1000
-        self.spawn_radius = 1200
-
-    def update(self, dx, dy, player_world_x, player_world_y, game_objects=None, game_islands=None):
+    def update(self, dx, dy, player_world_x, player_world_y):
         self.offset_x += dx
         self.offset_y += dy
 
         current_time = pygame.time.get_ticks() / 1000.0
         if current_time - self.last_wave_time >= self.wave_spawn_delay:
             self.spawn_waves(current_time, player_world_x, player_world_y)
-
-        self.spawn_swamps_around_player(player_world_x, player_world_y, game_objects, game_islands)
 
         for wave in self.waves:
             wave['x'] += wave['vx']
@@ -70,68 +60,6 @@ class Background:
 
         self.last_wave_time = current_time
 
-    def spawn_swamps_around_player(self, player_world_x, player_world_y, game_objects=None, game_islands=None):
-        player_grid_x = int(player_world_x // self.swamp_spacing)
-        player_grid_y = int(player_world_y // self.swamp_spacing)
-        spawn_range = int(self.spawn_radius // self.swamp_spacing) + 1
-
-        keys_to_remove = [key for key in self.swamps.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 2
-                        or abs(key[1] - player_grid_y) > spawn_range + 2]
-        for key in keys_to_remove:
-            del self.swamps[key]
-
-        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
-            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
-                grid_key = (grid_x, grid_y)
-                if grid_key in self.swamps:
-                    continue
-
-                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0xABCDEF12)
-                spawn_chance = rnd.random()
-                
-                if spawn_chance >= 0.12:
-                    continue
-
-                cell_center_x = grid_x * self.swamp_spacing
-                cell_center_y = grid_y * self.swamp_spacing
-                jitter_x = rnd.randint(-self.swamp_spacing // 4, self.swamp_spacing // 4)
-                jitter_y = rnd.randint(-self.swamp_spacing // 4, self.swamp_spacing // 4)
-                world_x = cell_center_x + jitter_x
-                world_y = cell_center_y + jitter_y
-
-                dxp = world_x - player_world_x
-                dyp = world_y - player_world_y
-                if math.hypot(dxp, dyp) > self.spawn_radius:
-                    continue
-                if math.hypot(dxp, dyp) < 300:
-                    continue
-
-                swamp_rect = pygame.Rect(world_x, world_y, self.swap_width, self.swap_height)
-
-                collision = False
-                if game_objects:
-                    for obj in game_objects.values():
-                        if swamp_rect.colliderect(obj.get_rect()):
-                            collision = True
-                            break
-                
-                if not collision and game_islands:
-                    for island in game_islands.values():
-                        if swamp_rect.colliderect(island.get_rect()):
-                            collision = True
-                            break
-                
-                if not collision:
-                    for other_swamp in self.swamps.values():
-                        other_rect = pygame.Rect(other_swamp['x'], other_swamp['y'], self.swap_width, self.swap_height)
-                        if swamp_rect.colliderect(other_rect):
-                            collision = True
-                            break
-                
-                if not collision:
-                    self.swamps[grid_key] = {'x': world_x, 'y': world_y}
-
     def draw(self, screen, player_world_x, player_world_y):
         bg_width = self.background.get_width()
         bg_height = self.background.get_height()
@@ -151,12 +79,6 @@ class Background:
         screen_height = screen.get_height()
         current_time = pygame.time.get_ticks() / 1000.0
 
-        for swap in self.swamps.values():
-            screen_x = swap['x'] - self.offset_x
-            screen_y = swap['y'] - self.offset_y
-            if -self.swap_width < screen_x < screen_width + self.swap_width and -self.swap_height < screen_y < screen_height + self.swap_height:
-                screen.blit(self.swap_surface, (screen_x, screen_y))
-        
         for wave in self.waves:
             screen_x = wave['x'] - self.offset_x
             screen_y = wave['y'] - self.offset_y
@@ -648,7 +570,7 @@ class Game:
             )
 
             if not is_paused:
-                self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y, self.objects, self.islands)
+                self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
                 self.spawn_islands_around_player()
                 self.spawn_objects_around_player()
                 
