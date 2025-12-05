@@ -390,7 +390,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x12345678)
                 spawn_type = rnd.random()
                 
-                if spawn_type >= 0.27:
+                if spawn_type >= 0.45:
                     continue
 
                 cell_center_x = grid_x * self.island_spacing
@@ -407,12 +407,18 @@ class Game:
                 if math.hypot(dxp, dyp) < 300:
                     continue
 
-                if spawn_type < 0.15:
+                if spawn_type < 0.08:
                     island = Object(self.object_image, 385, 128, 191, 124, world_x, world_y, 0.3)
-                elif spawn_type < 0.21:
+                elif spawn_type < 0.15:
                     island = Object(self.object_image, 772, 139, 182, 111, world_x, world_y, 0.3)
-                else:
+                elif spawn_type < 0.22:
                     island = Object(self.object_image, 575, 136, 190, 117, world_x, world_y, 0.3)
+                elif spawn_type < 0.29:
+                    island = Object(self.object_image, 388, 258, 116, 113, world_x, world_y, 0.3)
+                elif spawn_type < 0.36:
+                    island = Object(self.object_image, 514, 266, 121, 110, world_x, world_y, 0.3)
+                else:
+                    island = Object(self.object_image, 641, 263, 123, 109, world_x, world_y, 0.3)
                 
                 collision = False
                 for other_island in self.islands.values():
