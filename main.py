@@ -2,10 +2,6 @@ import pygame
 from os.path import join
 import math
 import random
-import json
-import os
-
-pygame.mixer.pre_init(44100, -16, 2, 512)
 
 
 class Background:
@@ -20,7 +16,7 @@ class Background:
         self.offset_y = 0
 
         objects_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
-        wave_rect = pygame.Rect(1540, 0, 180, 180)
+        wave_rect = pygame.FRect(1540, 0, 180, 180)
         self.wave = objects_image.subsurface(wave_rect)
 
         self.waves = []
@@ -102,7 +98,7 @@ class Background:
 
 class Object:
     def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y, shrink_factor=0.2):
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
         self.one = image.subsurface(self.sprite_rect).convert_alpha()
         self.world_x = world_x
         self.world_y = world_y
@@ -119,9 +115,9 @@ class Object:
     
     def get_rect(self):
         if self.collision_rect is None:
-            rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-            shrink_x = int(rect.width * self.shrink_factor)
-            shrink_y = int(rect.height * self.shrink_factor)
+            rect = pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = rect.width * self.shrink_factor
+            shrink_y = rect.height * self.shrink_factor
             rect.inflate_ip(-shrink_x, -shrink_y)
             self.collision_rect = rect
         return self.collision_rect
@@ -131,23 +127,23 @@ class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
         
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
         self.fish = self.image.subsurface(self.sprite_rect)
         
-        self.sprite_rect2 = pygame.Rect(sprite_x2, sprite_y2, width, height)
+        self.sprite_rect2 = pygame.FRect(sprite_x2, sprite_y2, width, height)
         self.fish2 = self.image.subsurface(self.sprite_rect2)
         
-        self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
+        self.sprite_rect3 = pygame.FRect(sprite_x3, sprite_y3, width, height)
         self.fish3 = self.image.subsurface(self.sprite_rect3)
         
-        self.ski_player_rect = pygame.Rect(576, 764, width, height)
+        self.ski_player_rect = pygame.FRect(576, 764, width, height)
         self.ski_player = self.image.subsurface(self.ski_player_rect)
         
-        self.player_die_sprite_rect = pygame.Rect(384, 764, width, height)
+        self.player_die_sprite_rect = pygame.FRect(384, 764, width, height)
         self.player_die = self.image.subsurface(self.player_die_sprite_rect)
         
         self.current_fish = self.fish
-        self.rect = pygame.Rect(start_x, start_y, width, height)
+        self.rect = pygame.FRect(start_x, start_y, width, height)
         self.world_x = start_x
         self.world_y = start_y
         self.is_dead = False
@@ -212,9 +208,9 @@ class Player:
         self.current_fish = self.player_die
     
     def get_rect(self):
-        rect = pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
-        shrink_x = int(rect.width * 0.2)
-        shrink_y = int(rect.height * 0.2)
+        rect = pygame.FRect(self.world_x, self.world_y, self.rect.width, self.rect.height)
+        shrink_x = rect.width * 0.2
+        shrink_y = rect.height * 0.2
         rect.inflate_ip(-shrink_x, -shrink_y)
         return rect
 
@@ -269,6 +265,9 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        
+        self.mouse_control_enabled = True
+        pygame.mouse.set_visible(True)
    
     def spawn_objects_around_player(self):
         player_grid_x = int(self.player.world_x // self.object_spacing)
@@ -390,7 +389,7 @@ class Game:
                 rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x12345678)
                 spawn_type = rnd.random()
                 
-                if spawn_type >= 0.27:
+                if spawn_type >= 0.45:
                     continue
 
                 cell_center_x = grid_x * self.island_spacing
@@ -407,12 +406,18 @@ class Game:
                 if math.hypot(dxp, dyp) < 300:
                     continue
 
-                if spawn_type < 0.15:
+                if spawn_type < 0.08:
                     island = Object(self.object_image, 385, 128, 191, 124, world_x, world_y, 0.3)
-                elif spawn_type < 0.21:
+                elif spawn_type < 0.15:
                     island = Object(self.object_image, 772, 139, 182, 111, world_x, world_y, 0.3)
-                else:
+                elif spawn_type < 0.22:
                     island = Object(self.object_image, 575, 136, 190, 117, world_x, world_y, 0.3)
+                elif spawn_type < 0.29:
+                    island = Object(self.object_image, 388, 258, 116, 113, world_x, world_y, 0.3)
+                elif spawn_type < 0.36:
+                    island = Object(self.object_image, 514, 266, 121, 110, world_x, world_y, 0.3)
+                else:
+                    island = Object(self.object_image, 641, 263, 123, 109, world_x, world_y, 0.3)
                 
                 collision = False
                 for other_island in self.islands.values():
@@ -491,6 +496,21 @@ class Game:
 
     def get_elapsed_time_seconds(self):
         return self.get_elapsed_time_ms() / 1000.0
+    
+    def get_mouse_input(self):
+        if not self.mouse_control_enabled:
+            return 0, False, False
+        
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        left_third = self.WINDOW_WIDTH // 3
+        right_third = 2 * self.WINDOW_WIDTH // 3
+        
+        if mouse_x < left_third:
+            return -5, True, False
+        elif mouse_x > right_third:
+            return 5, False, True
+        else:
+            return 0, False, False
 
     def draw_scorecard(self):
         overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
@@ -560,6 +580,12 @@ class Game:
             elif keys[pygame.K_d] and not keys[pygame.K_a]:
                 dx = 5
                 moving_right = True
+            else:
+                mouse_dx, mouse_left, mouse_right = self.get_mouse_input()
+                if mouse_dx != 0 or mouse_left or mouse_right:
+                    dx = mouse_dx
+                    moving_left = mouse_left
+                    moving_right = mouse_right
 
             scroll_dx, scroll_dy = self.player.update(
                 dx, dy,
@@ -606,7 +632,7 @@ class Game:
 
             progress = min(self.score / 60.0, 0.5)
 
-            capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
+            capsule_rect = pygame.FRect(capsule_x, capsule_y, capsule_width, capsule_height)
             pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
 
             if progress > 0:
@@ -614,7 +640,7 @@ class Game:
                 inner_width = capsule_width - margin * 2
                 inner_height = capsule_height - margin * 2
                 fill_width = int(inner_width * progress)
-                fill_rect = pygame.Rect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
+                fill_rect = pygame.FRect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
                 pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - margin)
 
             pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
