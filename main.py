@@ -20,7 +20,7 @@ class Background:
         self.offset_y = 0
 
         objects_image = pygame.image.load(join('resources', 'surf', 'objects.png')).convert_alpha()
-        wave_rect = pygame.Rect(1540, 0, 180, 180)
+        wave_rect = pygame.FRect(1540, 0, 180, 180)
         self.wave = objects_image.subsurface(wave_rect)
 
         self.waves = []
@@ -102,7 +102,7 @@ class Background:
 
 class Object:
     def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y, shrink_factor=0.2):
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
         self.one = image.subsurface(self.sprite_rect).convert_alpha()
         self.world_x = world_x
         self.world_y = world_y
@@ -119,9 +119,9 @@ class Object:
     
     def get_rect(self):
         if self.collision_rect is None:
-            rect = pygame.Rect(self.world_x, self.world_y, self.width, self.height)
-            shrink_x = int(rect.width * self.shrink_factor)
-            shrink_y = int(rect.height * self.shrink_factor)
+            rect = pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = rect.width * self.shrink_factor
+            shrink_y = rect.height * self.shrink_factor
             rect.inflate_ip(-shrink_x, -shrink_y)
             self.collision_rect = rect
         return self.collision_rect
@@ -131,23 +131,23 @@ class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
         
-        self.sprite_rect = pygame.Rect(sprite_x, sprite_y, width, height)
+        self.sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
         self.fish = self.image.subsurface(self.sprite_rect)
         
-        self.sprite_rect2 = pygame.Rect(sprite_x2, sprite_y2, width, height)
+        self.sprite_rect2 = pygame.FRect(sprite_x2, sprite_y2, width, height)
         self.fish2 = self.image.subsurface(self.sprite_rect2)
         
-        self.sprite_rect3 = pygame.Rect(sprite_x3, sprite_y3, width, height)
+        self.sprite_rect3 = pygame.FRect(sprite_x3, sprite_y3, width, height)
         self.fish3 = self.image.subsurface(self.sprite_rect3)
         
-        self.ski_player_rect = pygame.Rect(576, 764, width, height)
+        self.ski_player_rect = pygame.FRect(576, 764, width, height)
         self.ski_player = self.image.subsurface(self.ski_player_rect)
         
-        self.player_die_sprite_rect = pygame.Rect(384, 764, width, height)
+        self.player_die_sprite_rect = pygame.FRect(384, 764, width, height)
         self.player_die = self.image.subsurface(self.player_die_sprite_rect)
         
         self.current_fish = self.fish
-        self.rect = pygame.Rect(start_x, start_y, width, height)
+        self.rect = pygame.FRect(start_x, start_y, width, height)
         self.world_x = start_x
         self.world_y = start_y
         self.is_dead = False
@@ -212,9 +212,9 @@ class Player:
         self.current_fish = self.player_die
     
     def get_rect(self):
-        rect = pygame.Rect(self.world_x, self.world_y, self.rect.width, self.rect.height)
-        shrink_x = int(rect.width * 0.2)
-        shrink_y = int(rect.height * 0.2)
+        rect = pygame.FRect(self.world_x, self.world_y, self.rect.width, self.rect.height)
+        shrink_x = rect.width * 0.2
+        shrink_y = rect.height * 0.2
         rect.inflate_ip(-shrink_x, -shrink_y)
         return rect
 
@@ -612,7 +612,7 @@ class Game:
 
             progress = min(self.score / 60.0, 0.5)
 
-            capsule_rect = pygame.Rect(capsule_x, capsule_y, capsule_width, capsule_height)
+            capsule_rect = pygame.FRect(capsule_x, capsule_y, capsule_width, capsule_height)
             pygame.draw.rect(self.screen, (200, 200, 200), capsule_rect, border_radius=capsule_radius)
 
             if progress > 0:
@@ -620,7 +620,7 @@ class Game:
                 inner_width = capsule_width - margin * 2
                 inner_height = capsule_height - margin * 2
                 fill_width = int(inner_width * progress)
-                fill_rect = pygame.Rect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
+                fill_rect = pygame.FRect(capsule_x + margin, capsule_y + margin, fill_width, inner_height)
                 pygame.draw.rect(self.screen, (255, 220, 0), fill_rect, border_radius=capsule_radius - margin)
 
             pygame.draw.rect(self.screen, (80, 80, 80), capsule_rect, 3, border_radius=capsule_radius)
