@@ -2,10 +2,6 @@ import pygame
 from os.path import join
 import math
 import random
-import json
-import os
-
-pygame.mixer.pre_init(44100, -16, 2, 512)
 
 
 class Background:
@@ -269,6 +265,9 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        
+        self.mouse_control_enabled = True
+        pygame.mouse.set_visible(True)
    
     def spawn_objects_around_player(self):
         player_grid_x = int(self.player.world_x // self.object_spacing)
@@ -497,6 +496,21 @@ class Game:
 
     def get_elapsed_time_seconds(self):
         return self.get_elapsed_time_ms() / 1000.0
+    
+    def get_mouse_input(self):
+        if not self.mouse_control_enabled:
+            return 0, False, False
+        
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        left_third = self.WINDOW_WIDTH // 3
+        right_third = 2 * self.WINDOW_WIDTH // 3
+        
+        if mouse_x < left_third:
+            return -5, True, False
+        elif mouse_x > right_third:
+            return 5, False, True
+        else:
+            return 0, False, False
 
     def draw_scorecard(self):
         overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
@@ -566,6 +580,12 @@ class Game:
             elif keys[pygame.K_d] and not keys[pygame.K_a]:
                 dx = 5
                 moving_right = True
+            else:
+                mouse_dx, mouse_left, mouse_right = self.get_mouse_input()
+                if mouse_dx != 0 or mouse_left or mouse_right:
+                    dx = mouse_dx
+                    moving_left = mouse_left
+                    moving_right = mouse_right
 
             scroll_dx, scroll_dy = self.player.update(
                 dx, dy,
