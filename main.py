@@ -422,6 +422,10 @@ class Game:
                     island = Object(self.object_image,833,265,63,104,world_x,world_y,0.3)
                 elif spawn_type < 0.42:
                     island = Object(self.object_image,898,275,61,94,world_x,world_y,0.3)
+                elif spawn_type < 0.43:
+                    island = Object(self.object_image,834,405,61,93,world_x,world_y,0.3)
+                elif spawn_type < 0.44:
+                    island = Object(self.object_image,896,419,64,79,world_x,world_y,0.3)
                 else:
                     island = Object(self.object_image, 641, 263, 123, 109, world_x, world_y, 0.3)
                 
