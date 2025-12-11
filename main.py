@@ -678,7 +678,12 @@ class Game:
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
-            self.player.draw(self.screen)
+            if self.invincible and not self.player.is_dead:
+                blink_speed = 150
+                if (pygame.time.get_ticks() // blink_speed) % 2 == 0:
+                    self.player.draw(self.screen)
+            else:
+                self.player.draw(self.screen)
             
             self.features.hearts(self.screen)
             
