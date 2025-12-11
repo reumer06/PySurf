@@ -542,8 +542,12 @@ class Game:
                 if math.hypot(dxp, dyp) < 100:
                     continue
 
-                if spawn_chance < 0.15:
+                if spawn_chance < 0.075:
                     decoration = Decorations(self.object_image, 388, 385, 24, 30, world_x, world_y)
+                elif spawn_chance < 0.15:
+                    decoration = Decorations(self.object_image,450,392,27,22,world_x,world_y)
+                elif spawn_chance < 0.225:
+                    decoration = Decorations(self.object_image,480,395,31,19,world_x,world_y)
                 else:
                     decoration = Decorations(self.object_image, 418, 392, 28, 21, world_x, world_y)
                 
