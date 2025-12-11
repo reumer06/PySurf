@@ -214,6 +214,37 @@ class Player:
         rect.inflate_ip(-shrink_x, -shrink_y)
         return rect
 
+class Features:
+    def __init__(self, objects_image):
+        self.objects_image = objects_image
+        
+    def hearts(self, screen):
+        red_heart = self.objects_image.subsurface(pygame.FRect(0, 0, 24, 22)).convert_alpha()
+        blank_heart = self.objects_image.subsurface(pygame.FRect(0, 25, 23, 20)).convert_alpha()
+        
+        if not hasattr(self, 'lives'):
+            self.lives = 3
+        
+        heart_spacing = 30
+        heart_x_start = 20
+        heart_y = 20
+        
+        for i in range(3):
+            x_pos = heart_x_start + (i * heart_spacing)
+            if i < self.lives:
+                screen.blit(red_heart, (x_pos, heart_y))
+            else:
+                screen.blit(blank_heart, (x_pos, heart_y))
+    
+    def lose_life(self):
+        if not hasattr(self, 'lives'):
+            self.lives = 3
+        if self.lives > 0:
+            self.lives -= 1
+        return self.lives
+    
+    def reset_lives(self):
+        self.lives = 3
 
 class Game:
     def __init__(self):
@@ -231,6 +262,9 @@ class Game:
         self.clock = pygame.time.Clock()
         self.running = True
         self.death_time = None
+        self.invincible = False
+        self.invincible_start_time = None
+        self.invincible_duration = 2000
         
         self.score = 0
         self.game_start_time = None
@@ -265,6 +299,8 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        
+        self.features = Features(self.object_image)
         
         self.mouse_control_enabled = True
         pygame.mouse.set_visible(True)
@@ -493,6 +529,9 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        self.invincible = False
+        self.invincible_start_time = None
+        self.features.reset_lives()
 
     def get_elapsed_time_ms(self):
         if self.game_start_time is None:
@@ -614,9 +653,18 @@ class Game:
                     elapsed_time = self.get_elapsed_time_seconds()
                     self.score = int(elapsed_time)
 
-                if self.check_collisions() and not self.player.is_dead:
-                    self.player.die()
-                    self.death_time = pygame.time.get_ticks()
+                if self.invincible and self.invincible_start_time:
+                    if pygame.time.get_ticks() - self.invincible_start_time >= self.invincible_duration:
+                        self.invincible = False
+                        self.invincible_start_time = None
+
+                if self.check_collisions() and not self.player.is_dead and not self.invincible:
+                    remaining_lives = self.features.lose_life()
+                    self.invincible = True
+                    self.invincible_start_time = pygame.time.get_ticks()
+                    if remaining_lives == 0:
+                        self.player.die()
+                        self.death_time = pygame.time.get_ticks()
 
             if self.player.is_dead and self.death_time:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
@@ -631,6 +679,8 @@ class Game:
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
             self.player.draw(self.screen)
+            
+            self.features.hearts(self.screen)
             
             self.font = pygame.font.SysFont("verdana", 24)
 
