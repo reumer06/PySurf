@@ -214,6 +214,66 @@ class Player:
         rect.inflate_ip(-shrink_x, -shrink_y)
         return rect
 
+class Features:
+    def __init__(self, objects_image):
+        self.objects_image = objects_image
+        
+    def hearts(self, screen, invincible=False, invincible_start_time=None):
+        red_heart = self.objects_image.subsurface(pygame.FRect(0, 0, 24, 22)).convert_alpha()
+        blank_heart = self.objects_image.subsurface(pygame.FRect(0, 25, 23, 20)).convert_alpha()
+        
+        if not hasattr(self, 'lives'):
+            self.lives = 3
+        
+        heart_spacing = 30
+        heart_x_start = 20
+        heart_y = 20
+        
+        for i in range(3):
+            x_pos = heart_x_start + (i * heart_spacing)
+            if i < self.lives:
+                screen.blit(red_heart, (x_pos, heart_y))
+            elif i == self.lives and invincible and invincible_start_time:
+                blink_speed = 150
+                if (pygame.time.get_ticks() // blink_speed) % 2 == 0:
+                    screen.blit(red_heart, (x_pos, heart_y))
+                else:
+                    screen.blit(blank_heart, (x_pos, heart_y))
+            else:
+                screen.blit(blank_heart, (x_pos, heart_y))
+    
+    def lose_life(self):
+        if not hasattr(self, 'lives'):
+            self.lives = 3
+        if self.lives > 0:
+            self.lives -= 1
+        return self.lives
+    
+    def reset_lives(self):
+        self.lives = 3
+
+
+class Decorations:
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.image = image
+        self.sprite_x = sprite_x
+        self.sprite_y = sprite_y
+        self.width = width
+        self.height = height
+        self.world_x = world_x
+        self.world_y = world_y
+        
+        sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
+        self.sprite = image.subsurface(sprite_rect).convert_alpha()
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.sprite, (screen_x, screen_y))
+    
+    def get_rect(self):
+        return pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+
 
 class Game:
     def __init__(self):
@@ -231,6 +291,9 @@ class Game:
         self.clock = pygame.time.Clock()
         self.running = True
         self.death_time = None
+        self.invincible = False
+        self.invincible_start_time = None
+        self.invincible_duration = 2000
         
         self.score = 0
         self.game_start_time = None
@@ -255,9 +318,11 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
+        self.decorations = {}
         
         self.object_spacing = 300
         self.island_spacing = 800
+        self.decoration_spacing = 250
         self.spawn_radius = 1200
         self.last_spawn_pos = (0, 0)
         self.spawn_threshold = 150
@@ -265,6 +330,11 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        self.show_game_over = False
+        self.final_score = 0
+        self.final_time = 0
+        
+        self.features = Features(self.object_image)
         
         self.mouse_control_enabled = True
         pygame.mouse.set_visible(True)
@@ -438,6 +508,54 @@ class Game:
                 if not collision:
                     self.islands[grid_key] = island
 
+    def spawn_decorations_around_player(self):
+        player_grid_x = int(self.player.world_x // self.decoration_spacing)
+        player_grid_y = int(self.player.world_y // self.decoration_spacing)
+        spawn_range = int(self.spawn_radius // self.decoration_spacing) + 1
+
+        keys_to_remove = [key for key in self.decorations.keys()
+                        if abs(key[0] - player_grid_x) > spawn_range + 2
+                        or abs(key[1] - player_grid_y) > spawn_range + 2]
+        for key in keys_to_remove:
+            del self.decorations[key]
+
+        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
+            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
+                grid_key = (grid_x, grid_y)
+                if grid_key in self.decorations:
+                    continue
+
+                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0xABCDEF01)
+                spawn_chance = rnd.random()
+                
+                if spawn_chance >= 0.30:
+                    continue
+
+                cell_center_x = grid_x * self.decoration_spacing
+                cell_center_y = grid_y * self.decoration_spacing
+                jitter_x = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
+                jitter_y = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
+                world_x = cell_center_x + jitter_x
+                world_y = cell_center_y + jitter_y
+
+                dxp = world_x - self.player.world_x
+                dyp = world_y - self.player.world_y
+                if math.hypot(dxp, dyp) > self.spawn_radius:
+                    continue
+                if math.hypot(dxp, dyp) < 100:
+                    continue
+
+                if spawn_chance < 0.075:
+                    decoration = Decorations(self.object_image, 388, 385, 24, 30, world_x, world_y)
+                elif spawn_chance < 0.15:
+                    decoration = Decorations(self.object_image,450,392,27,22,world_x,world_y)
+                elif spawn_chance < 0.225:
+                    decoration = Decorations(self.object_image,480,395,31,19,world_x,world_y)
+                else:
+                    decoration = Decorations(self.object_image, 418, 392, 28, 21, world_x, world_y)
+                
+                self.decorations[grid_key] = decoration
+
     def check_collisions(self):
         player_rect = self.player.get_rect()
         
@@ -485,6 +603,7 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
+        self.decorations = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
@@ -493,6 +612,9 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        self.invincible = False
+        self.invincible_start_time = None
+        self.features.reset_lives()
 
     def get_elapsed_time_ms(self):
         if self.game_start_time is None:
@@ -546,6 +668,57 @@ class Game:
         hint_rect = hint.get_rect(center=(center_x, center_y + 90))
         self.screen.blit(hint, hint_rect)
     
+    def draw_game_over_screen(self):
+        overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 200))
+        self.screen.blit(overlay, (0, 0))
+
+        title_font = pygame.font.SysFont('Arial', 72, bold=True)
+        body_font = pygame.font.SysFont('Arial', 48)
+        button_font = pygame.font.SysFont('Arial', 40, bold=True)
+
+        center_x = self.WINDOW_WIDTH // 2
+        center_y = self.WINDOW_HEIGHT // 2
+
+        game_over_text = title_font.render('GAME OVER', True, (255, 100, 100))
+        game_over_rect = game_over_text.get_rect(center=(center_x, center_y - 150))
+        self.screen.blit(game_over_text, game_over_rect)
+
+        score_text = body_font.render(f'Score: {self.final_score}', True, (255, 255, 255))
+        score_rect = score_text.get_rect(center=(center_x, center_y - 50))
+        self.screen.blit(score_text, score_rect)
+
+        time_text = body_font.render(f'Time: {self.final_time}s', True, (255, 255, 255))
+        time_rect = time_text.get_rect(center=(center_x, center_y + 20))
+        self.screen.blit(time_text, time_rect)
+
+        button_width = 250
+        button_height = 70
+        button_spacing = 50
+
+        play_again_rect = pygame.FRect(center_x - button_width - button_spacing // 2, center_y + 120, button_width, button_height)
+        exit_rect = pygame.FRect(center_x + button_spacing // 2, center_y + 120, button_width, button_height)
+
+        mouse_pos = pygame.mouse.get_pos()
+        play_again_hover = play_again_rect.collidepoint(mouse_pos)
+        exit_hover = exit_rect.collidepoint(mouse_pos)
+
+        play_again_color = (100, 200, 100) if play_again_hover else (70, 150, 70)
+        exit_color = (200, 100, 100) if exit_hover else (150, 70, 70)
+
+        pygame.draw.rect(self.screen, play_again_color, play_again_rect, border_radius=10)
+        pygame.draw.rect(self.screen, exit_color, exit_rect, border_radius=10)
+
+        play_again_text = button_font.render('PLAY AGAIN', True, (255, 255, 255))
+        play_again_text_rect = play_again_text.get_rect(center=play_again_rect.center)
+        self.screen.blit(play_again_text, play_again_text_rect)
+
+        exit_text = button_font.render('EXIT', True, (255, 255, 255))
+        exit_text_rect = exit_text.get_rect(center=exit_rect.center)
+        self.screen.blit(exit_text, exit_text_rect)
+
+        return play_again_rect, exit_rect
+    
     def run(self):
         while self.running:
             dt = self.clock.tick(64) / 1000.0
@@ -556,6 +729,20 @@ class Game:
                     self.running = False
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
+                        self.running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and self.show_game_over:
+                    mouse_pos = pygame.mouse.get_pos()
+                    button_width = 200
+                    button_height = 60
+                    button_spacing = 40
+                    center_x = self.WINDOW_WIDTH // 2
+                    center_y = self.WINDOW_HEIGHT // 2
+                    play_again_rect = pygame.FRect(center_x - button_width - button_spacing // 2, center_y + 120, button_width, button_height)
+                    exit_rect = pygame.FRect(center_x + button_spacing // 2, center_y + 120, button_width, button_height)
+                    if play_again_rect.collidepoint(mouse_pos):
+                        self.show_game_over = False
+                        self.restart_game()
+                    elif exit_rect.collidepoint(mouse_pos):
                         self.running = False
 
             keys = pygame.key.get_pressed()
@@ -609,28 +796,49 @@ class Game:
                 self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
                 self.spawn_islands_around_player()
                 self.spawn_objects_around_player()
+                self.spawn_decorations_around_player()
                 
                 if self.game_start_time is not None and not self.player.is_dead:
                     elapsed_time = self.get_elapsed_time_seconds()
                     self.score = int(elapsed_time)
 
-                if self.check_collisions() and not self.player.is_dead:
-                    self.player.die()
-                    self.death_time = pygame.time.get_ticks()
+                if self.invincible and self.invincible_start_time:
+                    if pygame.time.get_ticks() - self.invincible_start_time >= self.invincible_duration:
+                        self.invincible = False
+                        self.invincible_start_time = None
 
-            if self.player.is_dead and self.death_time:
+                if self.check_collisions() and not self.player.is_dead and not self.invincible:
+                    remaining_lives = self.features.lose_life()
+                    self.invincible = True
+                    self.invincible_start_time = pygame.time.get_ticks()
+                    if remaining_lives == 0:
+                        self.player.die()
+                        self.death_time = pygame.time.get_ticks()
+                        self.final_score = self.score
+                        self.final_time = int(self.get_elapsed_time_seconds())
+
+            if self.player.is_dead and self.death_time and not self.show_game_over:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
-                if elapsed_time >= 3:
-                    self.restart_game()
+                if elapsed_time >= 2:
+                    self.show_game_over = True
 
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             for island in self.islands.values():
                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
+            for decoration in self.decorations.values():
+                decoration.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
-            self.player.draw(self.screen)
+            if self.invincible and not self.player.is_dead:
+                blink_speed = 150
+                if (pygame.time.get_ticks() // blink_speed) % 2 == 0:
+                    self.player.draw(self.screen)
+            else:
+                self.player.draw(self.screen)
+            
+            self.features.hearts(self.screen, self.invincible, self.invincible_start_time)
             
             self.font = pygame.font.SysFont("verdana", 24)
 
@@ -661,6 +869,9 @@ class Game:
 
             if self.show_scorecard:
                 self.draw_scorecard()
+            
+            if self.show_game_over:
+                self.draw_game_over_screen()
 
             
             pygame.display.flip()
