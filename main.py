@@ -252,6 +252,29 @@ class Features:
     def reset_lives(self):
         self.lives = 3
 
+
+class Decorations:
+    def __init__(self, image, sprite_x, sprite_y, width, height, world_x, world_y):
+        self.image = image
+        self.sprite_x = sprite_x
+        self.sprite_y = sprite_y
+        self.width = width
+        self.height = height
+        self.world_x = world_x
+        self.world_y = world_y
+        
+        sprite_rect = pygame.FRect(sprite_x, sprite_y, width, height)
+        self.sprite = image.subsurface(sprite_rect).convert_alpha()
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        screen.blit(self.sprite, (screen_x, screen_y))
+    
+    def get_rect(self):
+        return pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+
+
 class Game:
     def __init__(self):
         pygame.init()
@@ -295,9 +318,11 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
+        self.decorations = {}
         
         self.object_spacing = 300
         self.island_spacing = 800
+        self.decoration_spacing = 250
         self.spawn_radius = 1200
         self.last_spawn_pos = (0, 0)
         self.spawn_threshold = 150
@@ -480,6 +505,50 @@ class Game:
                 if not collision:
                     self.islands[grid_key] = island
 
+    def spawn_decorations_around_player(self):
+        player_grid_x = int(self.player.world_x // self.decoration_spacing)
+        player_grid_y = int(self.player.world_y // self.decoration_spacing)
+        spawn_range = int(self.spawn_radius // self.decoration_spacing) + 1
+
+        keys_to_remove = [key for key in self.decorations.keys()
+                        if abs(key[0] - player_grid_x) > spawn_range + 2
+                        or abs(key[1] - player_grid_y) > spawn_range + 2]
+        for key in keys_to_remove:
+            del self.decorations[key]
+
+        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
+            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
+                grid_key = (grid_x, grid_y)
+                if grid_key in self.decorations:
+                    continue
+
+                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0xABCDEF01)
+                spawn_chance = rnd.random()
+                
+                if spawn_chance >= 0.30:
+                    continue
+
+                cell_center_x = grid_x * self.decoration_spacing
+                cell_center_y = grid_y * self.decoration_spacing
+                jitter_x = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
+                jitter_y = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
+                world_x = cell_center_x + jitter_x
+                world_y = cell_center_y + jitter_y
+
+                dxp = world_x - self.player.world_x
+                dyp = world_y - self.player.world_y
+                if math.hypot(dxp, dyp) > self.spawn_radius:
+                    continue
+                if math.hypot(dxp, dyp) < 100:
+                    continue
+
+                if spawn_chance < 0.15:
+                    decoration = Decorations(self.object_image, 388, 385, 24, 30, world_x, world_y)
+                else:
+                    decoration = Decorations(self.object_image, 418, 392, 28, 21, world_x, world_y)
+                
+                self.decorations[grid_key] = decoration
+
     def check_collisions(self):
         player_rect = self.player.get_rect()
         
@@ -527,6 +596,7 @@ class Game:
         )
         self.objects = {}
         self.islands = {}
+        self.decorations = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
@@ -654,6 +724,7 @@ class Game:
                 self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
                 self.spawn_islands_around_player()
                 self.spawn_objects_around_player()
+                self.spawn_decorations_around_player()
                 
                 if self.game_start_time is not None and not self.player.is_dead:
                     elapsed_time = self.get_elapsed_time_seconds()
@@ -681,6 +752,8 @@ class Game:
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
             for island in self.islands.values():
                 island.draw(self.screen, self.background.offset_x, self.background.offset_y)
+            for decoration in self.decorations.values():
+                decoration.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
