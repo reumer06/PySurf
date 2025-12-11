@@ -330,6 +330,9 @@ class Game:
         self.show_scorecard = False
         self.pause_start_time = None
         self.pause_accumulated = 0
+        self.show_game_over = False
+        self.final_score = 0
+        self.final_time = 0
         
         self.features = Features(self.object_image)
         
@@ -665,6 +668,57 @@ class Game:
         hint_rect = hint.get_rect(center=(center_x, center_y + 90))
         self.screen.blit(hint, hint_rect)
     
+    def draw_game_over_screen(self):
+        overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 200))
+        self.screen.blit(overlay, (0, 0))
+
+        title_font = pygame.font.SysFont('Arial', 72, bold=True)
+        body_font = pygame.font.SysFont('Arial', 48)
+        button_font = pygame.font.SysFont('Arial', 40, bold=True)
+
+        center_x = self.WINDOW_WIDTH // 2
+        center_y = self.WINDOW_HEIGHT // 2
+
+        game_over_text = title_font.render('GAME OVER', True, (255, 100, 100))
+        game_over_rect = game_over_text.get_rect(center=(center_x, center_y - 150))
+        self.screen.blit(game_over_text, game_over_rect)
+
+        score_text = body_font.render(f'Score: {self.final_score}', True, (255, 255, 255))
+        score_rect = score_text.get_rect(center=(center_x, center_y - 50))
+        self.screen.blit(score_text, score_rect)
+
+        time_text = body_font.render(f'Time: {self.final_time}s', True, (255, 255, 255))
+        time_rect = time_text.get_rect(center=(center_x, center_y + 20))
+        self.screen.blit(time_text, time_rect)
+
+        button_width = 250
+        button_height = 70
+        button_spacing = 50
+
+        play_again_rect = pygame.FRect(center_x - button_width - button_spacing // 2, center_y + 120, button_width, button_height)
+        exit_rect = pygame.FRect(center_x + button_spacing // 2, center_y + 120, button_width, button_height)
+
+        mouse_pos = pygame.mouse.get_pos()
+        play_again_hover = play_again_rect.collidepoint(mouse_pos)
+        exit_hover = exit_rect.collidepoint(mouse_pos)
+
+        play_again_color = (100, 200, 100) if play_again_hover else (70, 150, 70)
+        exit_color = (200, 100, 100) if exit_hover else (150, 70, 70)
+
+        pygame.draw.rect(self.screen, play_again_color, play_again_rect, border_radius=10)
+        pygame.draw.rect(self.screen, exit_color, exit_rect, border_radius=10)
+
+        play_again_text = button_font.render('PLAY AGAIN', True, (255, 255, 255))
+        play_again_text_rect = play_again_text.get_rect(center=play_again_rect.center)
+        self.screen.blit(play_again_text, play_again_text_rect)
+
+        exit_text = button_font.render('EXIT', True, (255, 255, 255))
+        exit_text_rect = exit_text.get_rect(center=exit_rect.center)
+        self.screen.blit(exit_text, exit_text_rect)
+
+        return play_again_rect, exit_rect
+    
     def run(self):
         while self.running:
             dt = self.clock.tick(64) / 1000.0
@@ -675,6 +729,20 @@ class Game:
                     self.running = False
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
+                        self.running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and self.show_game_over:
+                    mouse_pos = pygame.mouse.get_pos()
+                    button_width = 200
+                    button_height = 60
+                    button_spacing = 40
+                    center_x = self.WINDOW_WIDTH // 2
+                    center_y = self.WINDOW_HEIGHT // 2
+                    play_again_rect = pygame.FRect(center_x - button_width - button_spacing // 2, center_y + 120, button_width, button_height)
+                    exit_rect = pygame.FRect(center_x + button_spacing // 2, center_y + 120, button_width, button_height)
+                    if play_again_rect.collidepoint(mouse_pos):
+                        self.show_game_over = False
+                        self.restart_game()
+                    elif exit_rect.collidepoint(mouse_pos):
                         self.running = False
 
             keys = pygame.key.get_pressed()
@@ -746,11 +814,13 @@ class Game:
                     if remaining_lives == 0:
                         self.player.die()
                         self.death_time = pygame.time.get_ticks()
+                        self.final_score = self.score
+                        self.final_time = int(self.get_elapsed_time_seconds())
 
-            if self.player.is_dead and self.death_time:
+            if self.player.is_dead and self.death_time and not self.show_game_over:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
-                if elapsed_time >= 3:
-                    self.restart_game()
+                if elapsed_time >= 2:
+                    self.show_game_over = True
 
             self.screen.fill("#08c2df")
             self.background.draw(self.screen, self.player.world_x, self.player.world_y)
@@ -799,6 +869,9 @@ class Game:
 
             if self.show_scorecard:
                 self.draw_scorecard()
+            
+            if self.show_game_over:
+                self.draw_game_over_screen()
 
             
             pygame.display.flip()
