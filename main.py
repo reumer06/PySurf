@@ -218,7 +218,7 @@ class Features:
     def __init__(self, objects_image):
         self.objects_image = objects_image
         
-    def hearts(self, screen):
+    def hearts(self, screen, invincible=False, invincible_start_time=None):
         red_heart = self.objects_image.subsurface(pygame.FRect(0, 0, 24, 22)).convert_alpha()
         blank_heart = self.objects_image.subsurface(pygame.FRect(0, 25, 23, 20)).convert_alpha()
         
@@ -233,6 +233,12 @@ class Features:
             x_pos = heart_x_start + (i * heart_spacing)
             if i < self.lives:
                 screen.blit(red_heart, (x_pos, heart_y))
+            elif i == self.lives and invincible and invincible_start_time:
+                blink_speed = 150
+                if (pygame.time.get_ticks() // blink_speed) % 2 == 0:
+                    screen.blit(red_heart, (x_pos, heart_y))
+                else:
+                    screen.blit(blank_heart, (x_pos, heart_y))
             else:
                 screen.blit(blank_heart, (x_pos, heart_y))
     
@@ -685,7 +691,7 @@ class Game:
             else:
                 self.player.draw(self.screen)
             
-            self.features.hearts(self.screen)
+            self.features.hearts(self.screen, self.invincible, self.invincible_start_time)
             
             self.font = pygame.font.SysFont("verdana", 24)
 
