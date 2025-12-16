@@ -545,21 +545,36 @@ class Game:
                 if math.hypot(dxp, dyp) < 100:
                     continue
 
-                if spawn_chance < 0.0428:
+                if spawn_chance < 0.02:
                     decoration = Decorations(self.object_image, 388, 385, 24, 30, world_x, world_y)
-                elif spawn_chance < 0.0857:
+                elif spawn_chance < 0.04:
                     decoration = Decorations(self.object_image,450,392,27,22,world_x,world_y)
-                elif spawn_chance < 0.1286:
+                elif spawn_chance < 0.06:
                     decoration = Decorations(self.object_image,480,395,31,19,world_x,world_y)
-                elif spawn_chance < 0.1714:
+                elif spawn_chance < 0.08:
                     decoration = Decorations(self.object_image,512,394,32,19,world_x,world_y)
-                elif spawn_chance < 0.2143:
+                elif spawn_chance < 0.10:
                     decoration = Decorations(self.object_image,545,397,30,17,world_x,world_y)
-                elif spawn_chance < 0.2571:
+                elif spawn_chance < 0.12:
                     decoration = Decorations(self.object_image,576,397,30,17,world_x,world_y)
-                elif spawn_chance < 0.30:
+                elif spawn_chance < 0.14:
                     decoration = Decorations(self.object_image,610,405,25,9,world_x,world_y)
-                    
+                elif spawn_chance < 0.16:
+                    decoration = Decorations(self.object_image,384,415,30,20,world_x,world_y)
+                elif spawn_chance < 0.18:
+                    decoration = Decorations(self.object_image,417,415,28,28,world_x,world_y)
+                elif spawn_chance < 0.20:
+                    decoration = Decorations(self.object_image,450,415,26,26,world_x,world_y)
+                elif spawn_chance < 0.22:
+                    decoration = Decorations(self.object_image,481,415,30,30,world_x,world_y)
+                elif spawn_chance < 0.24:
+                    decoration = Decorations(self.object_image,513,415,28,18,world_x,world_y)
+                elif spawn_chance < 0.26:
+                    decoration = Decorations(self.object_image,543,419,31,25,world_x,world_y)
+                elif spawn_chance < 0.28:
+                    decoration = Decorations(self.object_image,577,419,29,21,world_x,world_y)
+                elif spawn_chance < 0.29:
+                    decoration = Decorations(self.object_image,609,415,31,29,world_x,world_y)
                 else:
                     decoration = Decorations(self.object_image, 418, 392, 28, 21, world_x, world_y)
                 
