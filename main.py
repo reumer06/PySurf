@@ -378,6 +378,7 @@ class Game:
         
         self.mouse_control_enabled = True
         pygame.mouse.set_visible(True)
+        pygame.mouse.set_pos(self.WINDOW_WIDTH // 2, self.WINDOW_HEIGHT // 2)
    
     def spawn_entities_around_player(self):
         spawn_configs = [
