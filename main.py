@@ -123,6 +123,46 @@ class Object:
         return self.collision_rect
 
 
+class Animations:
+    def __init__(self, image, sprite_x1, sprite_y1, width1, height1, sprite_x2, sprite_y2, width2, height2, world_x, world_y, shrink_factor=0.2):
+        self.sprite_rect1 = pygame.FRect(sprite_x1, sprite_y1, width1, height1)
+        self.frame1 = image.subsurface(self.sprite_rect1).convert_alpha()
+        self.sprite_rect2 = pygame.FRect(sprite_x2, sprite_y2, width2, height2)
+        self.frame2 = image.subsurface(self.sprite_rect2).convert_alpha()
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = max(width1, width2)
+        self.height = max(height1, height2)
+        self.shrink_factor = shrink_factor
+        self.collision_rect = None
+        self.animation_speed = 300
+        self.last_frame_time = 0
+        self.current_frame = 0
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        if -self.width < screen_x < screen.get_width() and -self.height < screen_y < screen.get_height():
+            current_time = pygame.time.get_ticks()
+            if current_time - self.last_frame_time >= self.animation_speed:
+                self.current_frame = 1 - self.current_frame
+                self.last_frame_time = current_time
+            
+            if self.current_frame == 0:
+                screen.blit(self.frame1, (screen_x, screen_y))
+            else:
+                screen.blit(self.frame2, (screen_x, screen_y))
+    
+    def get_rect(self):
+        if self.collision_rect is None:
+            rect = pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = rect.width * self.shrink_factor
+            shrink_y = rect.height * self.shrink_factor
+            rect.inflate_ip(-shrink_x, -shrink_y)
+            self.collision_rect = rect
+        return self.collision_rect
+
+
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -384,7 +424,9 @@ class Game:
                 if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
                     continue
 
-                if spawn_chance < 0.03:
+                if spawn_chance < 0.01:
+                    temp_obj = Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, world_x, world_y)
+                elif spawn_chance < 0.03:
                     temp_obj = Object(self.object_image, 128, 64, 64, 64, world_x, world_y)
                 elif spawn_chance < 0.06:
                     temp_obj = Object(self.object_image, 386, 76, 60, 47, world_x, world_y)
