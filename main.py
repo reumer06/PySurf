@@ -420,6 +420,8 @@ class Game:
                     temp_obj = Object(self.object_image, 65, 68, 60, 57, world_x, world_y)
                 elif spawn_chance < 0.48:
                     temp_obj = Object(self.object_image, 192, 86, 61, 34, world_x, world_y)
+                elif spawn_chance < 0.49:
+                    temp_obj = Object(self.object_image,767,390,62,108,world_x,world_y)
                 else:
                     temp_obj = Object(self.object_image, 900, 18, 51, 37, world_x, world_y)
                 
