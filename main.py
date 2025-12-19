@@ -123,6 +123,46 @@ class Object:
         return self.collision_rect
 
 
+class Animations:
+    def __init__(self, image, sprite_x1, sprite_y1, width1, height1, sprite_x2, sprite_y2, width2, height2, world_x, world_y, shrink_factor=0.2):
+        self.sprite_rect1 = pygame.FRect(sprite_x1, sprite_y1, width1, height1)
+        self.frame1 = image.subsurface(self.sprite_rect1).convert_alpha()
+        self.sprite_rect2 = pygame.FRect(sprite_x2, sprite_y2, width2, height2)
+        self.frame2 = image.subsurface(self.sprite_rect2).convert_alpha()
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = max(width1, width2)
+        self.height = max(height1, height2)
+        self.shrink_factor = shrink_factor
+        self.collision_rect = None
+        self.animation_speed = 600
+        self.last_frame_time = 0
+        self.current_frame = 0
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        if -self.width < screen_x < screen.get_width() and -self.height < screen_y < screen.get_height():
+            current_time = pygame.time.get_ticks()
+            if current_time - self.last_frame_time >= self.animation_speed:
+                self.current_frame = 1 - self.current_frame
+                self.last_frame_time = current_time
+            
+            if self.current_frame == 0:
+                screen.blit(self.frame1, (screen_x, screen_y))
+            else:
+                screen.blit(self.frame2, (screen_x, screen_y))
+    
+    def get_rect(self):
+        if self.collision_rect is None:
+            rect = pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = rect.width * self.shrink_factor
+            shrink_y = rect.height * self.shrink_factor
+            rect.inflate_ip(-shrink_x, -shrink_y)
+            self.collision_rect = rect
+        return self.collision_rect
+
+
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -338,249 +378,167 @@ class Game:
         
         self.mouse_control_enabled = True
         pygame.mouse.set_visible(True)
+        pygame.mouse.set_pos(self.WINDOW_WIDTH // 2, self.WINDOW_HEIGHT // 2)
    
-    def spawn_objects_around_player(self):
-        player_grid_x = int(self.player.world_x // self.object_spacing)
-        player_grid_y = int(self.player.world_y // self.object_spacing)
-        spawn_range = int(self.spawn_radius // self.object_spacing)
-
-        keys_to_remove = [key for key in self.objects.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 2
-                        or abs(key[1] - player_grid_y) > spawn_range + 2]
-        for key in keys_to_remove:
-            del self.objects[key]
-
-        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
-            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
-                grid_key = (grid_x, grid_y)
-                if grid_key in self.objects:
-                    continue
-
-                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x9E3779B9)
-                spawn_chance = rnd.random()
-                
-                if spawn_chance >= 0.51:
-                    continue
-
-                cell_center_x = grid_x * self.object_spacing
-                cell_center_y = grid_y * self.object_spacing
-                
-                distance_ahead = cell_center_y - self.player.world_y
-                if 100 < distance_ahead < 600 and rnd.random() < 0.4:
-                    offset_range = 100
-                    jitter_x = rnd.randint(-offset_range, offset_range)
-                    jitter_y = 0
-                else:
-                    jitter_x = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
-                    jitter_y = rnd.randint(-self.object_spacing // 3, self.object_spacing // 3)
-                
-                world_x = cell_center_x + jitter_x
-                world_y = cell_center_y + jitter_y
-
-                dxp = world_x - self.player.world_x
-                dyp = world_y - self.player.world_y
-                if math.hypot(dxp, dyp) > self.spawn_radius:
-                    continue
-                if math.hypot(dxp, dyp) < self.object_spacing * 0.6:
-                    continue
-
-                if spawn_chance < 0.03:
-                    temp_obj = Object(self.object_image, 128, 64, 64, 64, world_x, world_y)
-                elif spawn_chance < 0.06:
-                    temp_obj = Object(self.object_image, 386, 76, 60, 47, world_x, world_y)
-                elif spawn_chance < 0.09:
-                    temp_obj = Object(self.object_image, 449, 68, 65, 56, world_x, world_y)
-                elif spawn_chance < 0.12:
-                    temp_obj = Object(self.object_image, 512, 77, 63, 47, world_x, world_y)
-                elif spawn_chance < 0.15:
-                    temp_obj = Object(self.object_image, 572, 60, 66, 69, world_x, world_y)
-                elif spawn_chance < 0.18:
-                    temp_obj = Object(self.object_image, 641, 71, 62, 56, world_x, world_y)
-                elif spawn_chance < 0.21:
-                    temp_obj = Object(self.object_image, 701, 65, 55, 66, world_x, world_y)
-                elif spawn_chance < 0.24:
-                    temp_obj = Object(self.object_image, 382, 16, 64, 46, world_x, world_y)
-                elif spawn_chance < 0.27:
-                    temp_obj = Object(self.object_image, 518, 0, 48, 64, world_x, world_y)
-                elif spawn_chance < 0.30:
-                    temp_obj = Object(self.object_image, 584, 0, 51, 64, world_x, world_y)
-                elif spawn_chance < 0.33:
-                    temp_obj = Object(self.object_image, 453, 18, 58, 43, world_x, world_y)
-                elif spawn_chance < 0.36:
-                    temp_obj = Object(self.object_image, 645, 4, 62, 52, world_x, world_y)
-                elif spawn_chance < 0.39:
-                    temp_obj = Object(self.object_image, 708, 10, 51, 47, world_x, world_y)
-                elif spawn_chance < 0.42:
-                    temp_obj = Object(self.object_image, 768, 9, 60, 47, world_x, world_y)
-                elif spawn_chance < 0.45:
-                    temp_obj = Object(self.object_image, 832, 10, 62, 49, world_x, world_y)
-                elif spawn_chance < 0.46:
-                    temp_obj = Object(self.object_image, 3, 70, 56, 53, world_x, world_y)
-                elif spawn_chance < 0.47:
-                    temp_obj = Object(self.object_image, 65, 68, 60, 57, world_x, world_y)
-                elif spawn_chance < 0.48:
-                    temp_obj = Object(self.object_image, 192, 86, 61, 34, world_x, world_y)
-                elif spawn_chance < 0.49:
-                    temp_obj = Object(self.object_image,767,390,62,108,world_x,world_y)
-                else:
-                    temp_obj = Object(self.object_image, 900, 18, 51, 37, world_x, world_y)
-                
-                temp_rect = temp_obj.get_rect()
-
-                collision = False
-                for island in self.islands.values():
-                    if temp_rect.colliderect(island.get_rect()):
-                        collision = True
-                        break
-                
-                if collision:
-                    continue
-                
-                if any(temp_rect.colliderect(o.get_rect()) for o in self.objects.values()):
-                    continue
-
-                self.objects[grid_key] = temp_obj
-    
-    def spawn_islands_around_player(self):
-        player_grid_x = int(self.player.world_x // self.island_spacing)
-        player_grid_y = int(self.player.world_y // self.island_spacing)
-        spawn_range = int(self.spawn_radius // self.island_spacing) + 1
+    def spawn_entities_around_player(self):
+        spawn_configs = [
+            {
+                'dict': self.objects,
+                'spacing': self.object_spacing,
+                'seed': 0x9E3779B9,
+                'max_spawn_chance': 0.51,
+                'min_distance': self.object_spacing * 0.6,
+                'jitter_divisor': 3,
+                'check_collisions': True,
+                'spawns': [
+                    (0.01, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
+                    (0.03, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
+                    (0.06, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
+                    (0.09, lambda x, y: Object(self.object_image, 449, 68, 65, 56, x, y)),
+                    (0.12, lambda x, y: Object(self.object_image, 512, 77, 63, 47, x, y)),
+                    (0.15, lambda x, y: Object(self.object_image, 572, 60, 66, 69, x, y)),
+                    (0.18, lambda x, y: Object(self.object_image, 641, 71, 62, 56, x, y)),
+                    (0.21, lambda x, y: Object(self.object_image, 701, 65, 55, 66, x, y)),
+                    (0.24, lambda x, y: Object(self.object_image, 382, 16, 64, 46, x, y)),
+                    (0.27, lambda x, y: Object(self.object_image, 518, 0, 48, 64, x, y)),
+                    (0.30, lambda x, y: Object(self.object_image, 584, 0, 51, 64, x, y)),
+                    (0.33, lambda x, y: Object(self.object_image, 453, 18, 58, 43, x, y)),
+                    (0.36, lambda x, y: Object(self.object_image, 645, 4, 62, 52, x, y)),
+                    (0.39, lambda x, y: Object(self.object_image, 708, 10, 51, 47, x, y)),
+                    (0.42, lambda x, y: Object(self.object_image, 768, 9, 60, 47, x, y)),
+                    (0.45, lambda x, y: Object(self.object_image, 832, 10, 62, 49, x, y)),
+                    (0.46, lambda x, y: Object(self.object_image, 3, 70, 56, 53, x, y)),
+                    (0.47, lambda x, y: Object(self.object_image, 65, 68, 60, 57, x, y)),
+                    (0.48, lambda x, y: Object(self.object_image, 192, 86, 61, 34, x, y)),
+                    (1.0, lambda x, y: Object(self.object_image, 900, 18, 51, 37, x, y))
+                ],
+                'special_jitter': lambda rnd, cell_y: (rnd.randint(-100, 100), 0) if 100 < cell_y - self.player.world_y < 600 and rnd.random() < 0.4 else None
+            },
+            {
+                'dict': self.islands,
+                'spacing': self.island_spacing,
+                'seed': 0x12345678,
+                'max_spawn_chance': 0.45,
+                'min_distance': 300,
+                'jitter_divisor': 4,
+                'check_collisions': True,
+                'spawns': [
+                    (0.08, lambda x, y: Object(self.object_image, 385, 128, 191, 124, x, y, 0.3)),
+                    (0.15, lambda x, y: Object(self.object_image, 772, 139, 182, 111, x, y, 0.3)),
+                    (0.22, lambda x, y: Object(self.object_image, 575, 136, 190, 117, x, y, 0.3)),
+                    (0.29, lambda x, y: Object(self.object_image, 388, 258, 116, 113, x, y, 0.3)),
+                    (0.36, lambda x, y: Object(self.object_image, 514, 266, 121, 110, x, y, 0.3)),
+                    (0.38, lambda x, y: Object(self.object_image, 769, 272, 62, 100, x, y, 0.3)),
+                    (0.40, lambda x, y: Object(self.object_image, 833, 265, 63, 104, x, y, 0.3)),
+                    (0.42, lambda x, y: Object(self.object_image, 898, 275, 61, 94, x, y, 0.3)),
+                    (0.43, lambda x, y: Object(self.object_image, 834, 405, 61, 93, x, y, 0.3)),
+                    (0.44, lambda x, y: Object(self.object_image, 896, 419, 64, 79, x, y, 0.3)),
+                    (1.0, lambda x, y: Object(self.object_image, 641, 263, 123, 109, x, y, 0.3))
+                ]
+            },
+            {
+                'dict': self.decorations,
+                'spacing': self.decoration_spacing,
+                'seed': 0xABCDEF01,
+                'max_spawn_chance': 0.30,
+                'min_distance': 100,
+                'jitter_divisor': 3,
+                'check_collisions': False,
+                'spawns': [
+                    (0.075, lambda x, y: Decorations(self.object_image, 388, 385, 24, 30, x, y)),
+                    (0.15, lambda x, y: Decorations(self.object_image, 450, 392, 27, 22, x, y)),
+                    (0.225, lambda x, y: Decorations(self.object_image, 480, 395, 31, 19, x, y)),
+                    (1.0, lambda x, y: Decorations(self.object_image, 418, 392, 28, 21, x, y))
+                ]
+            }
+        ]
         
-        keys_to_remove = [key for key in self.islands.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 2
-                        or abs(key[1] - player_grid_y) > spawn_range + 2]
-        for key in keys_to_remove:
-            del self.islands[key]
-
-        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
-            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
-                grid_key = (grid_x, grid_y)
-                if grid_key in self.islands:
-                    continue
-
-                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0x12345678)
-                spawn_type = rnd.random()
-                
-                if spawn_type >= 0.45:
-                    continue
-
-                cell_center_x = grid_x * self.island_spacing
-                cell_center_y = grid_y * self.island_spacing
-                jitter_x = rnd.randint(-self.island_spacing // 4, self.island_spacing // 4)
-                jitter_y = rnd.randint(-self.island_spacing // 4, self.island_spacing // 4)
-                world_x = cell_center_x + jitter_x
-                world_y = cell_center_y + jitter_y
-
-                dxp = world_x - self.player.world_x
-                dyp = world_y - self.player.world_y
-                if math.hypot(dxp, dyp) > self.spawn_radius:
-                    continue
-                if math.hypot(dxp, dyp) < 300:
-                    continue
-
-                if spawn_type < 0.08:
-                    island = Object(self.object_image, 385, 128, 191, 124, world_x, world_y, 0.3)
-                elif spawn_type < 0.15:
-                    island = Object(self.object_image, 772, 139, 182, 111, world_x, world_y, 0.3)
-                elif spawn_type < 0.22:
-                    island = Object(self.object_image, 575, 136, 190, 117, world_x, world_y, 0.3)
-                elif spawn_type < 0.29:
-                    island = Object(self.object_image, 388, 258, 116, 113, world_x, world_y, 0.3)
-                elif spawn_type < 0.36:
-                    island = Object(self.object_image, 514, 266, 121, 110, world_x, world_y, 0.3)
-                elif spawn_type < 0.38:
-                    island = Object(self.object_image,769,272,62,100,world_x,world_y,0.3)
-                elif spawn_type < 0.40:
-                    island = Object(self.object_image,833,265,63,104,world_x,world_y,0.3)
-                elif spawn_type < 0.42:
-                    island = Object(self.object_image,898,275,61,94,world_x,world_y,0.3)
-                elif spawn_type < 0.43:
-                    island = Object(self.object_image,834,405,61,93,world_x,world_y,0.3)
-                elif spawn_type < 0.44:
-                    island = Object(self.object_image,896,419,64,79,world_x,world_y,0.3)
-                else:
-                    island = Object(self.object_image, 641, 263, 123, 109, world_x, world_y, 0.3)
-                
-                collision = False
-                for other_island in self.islands.values():
-                    if island.get_rect().colliderect(other_island.get_rect()):
-                        collision = True
-                        break
-                
-                if not collision:
-                    self.islands[grid_key] = island
-
-    def spawn_decorations_around_player(self):
-        player_grid_x = int(self.player.world_x // self.decoration_spacing)
-        player_grid_y = int(self.player.world_y // self.decoration_spacing)
-        spawn_range = int(self.spawn_radius // self.decoration_spacing) + 1
-
-        keys_to_remove = [key for key in self.decorations.keys()
-                        if abs(key[0] - player_grid_x) > spawn_range + 2
-                        or abs(key[1] - player_grid_y) > spawn_range + 2]
-        for key in keys_to_remove:
-            del self.decorations[key]
-
-        for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
-            for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
-                grid_key = (grid_x, grid_y)
-                if grid_key in self.decorations:
-                    continue
-
-                rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ 0xABCDEF01)
-                spawn_chance = rnd.random()
-                
-                if spawn_chance >= 0.30:
-                    continue
-
-                cell_center_x = grid_x * self.decoration_spacing
-                cell_center_y = grid_y * self.decoration_spacing
-                jitter_x = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
-                jitter_y = rnd.randint(-self.decoration_spacing // 3, self.decoration_spacing // 3)
-                world_x = cell_center_x + jitter_x
-                world_y = cell_center_y + jitter_y
-
-                dxp = world_x - self.player.world_x
-                dyp = world_y - self.player.world_y
-                if math.hypot(dxp, dyp) > self.spawn_radius:
-                    continue
-                if math.hypot(dxp, dyp) < 100:
-                    continue
-
-                if spawn_chance < 0.02:
-                    decoration = Decorations(self.object_image, 388, 385, 24, 30, world_x, world_y)
-                elif spawn_chance < 0.04:
-                    decoration = Decorations(self.object_image,450,392,27,22,world_x,world_y)
-                elif spawn_chance < 0.06:
-                    decoration = Decorations(self.object_image,480,395,31,19,world_x,world_y)
-                elif spawn_chance < 0.08:
-                    decoration = Decorations(self.object_image,512,394,32,19,world_x,world_y)
-                elif spawn_chance < 0.10:
-                    decoration = Decorations(self.object_image,545,397,30,17,world_x,world_y)
-                elif spawn_chance < 0.12:
-                    decoration = Decorations(self.object_image,576,397,30,17,world_x,world_y)
-                elif spawn_chance < 0.14:
-                    decoration = Decorations(self.object_image,610,405,25,9,world_x,world_y)
-                elif spawn_chance < 0.16:
-                    decoration = Decorations(self.object_image,384,415,30,20,world_x,world_y)
-                elif spawn_chance < 0.18:
-                    decoration = Decorations(self.object_image,417,415,28,28,world_x,world_y)
-                elif spawn_chance < 0.20:
-                    decoration = Decorations(self.object_image,450,415,26,26,world_x,world_y)
-                elif spawn_chance < 0.22:
-                    decoration = Decorations(self.object_image,481,415,30,30,world_x,world_y)
-                elif spawn_chance < 0.24:
-                    decoration = Decorations(self.object_image,513,415,28,18,world_x,world_y)
-                elif spawn_chance < 0.26:
-                    decoration = Decorations(self.object_image,543,419,31,25,world_x,world_y)
-                elif spawn_chance < 0.28:
-                    decoration = Decorations(self.object_image,577,419,29,21,world_x,world_y)
-                elif spawn_chance < 0.29:
-                    decoration = Decorations(self.object_image,609,415,31,29,world_x,world_y)
-                else:
-                    decoration = Decorations(self.object_image, 418, 392, 28, 21, world_x, world_y)
-                
-                self.decorations[grid_key] = decoration
+        for config in spawn_configs:
+            entity_dict = config['dict']
+            spacing = config['spacing']
+            seed = config['seed']
+            max_spawn_chance = config['max_spawn_chance']
+            min_distance = config['min_distance']
+            jitter_divisor = config['jitter_divisor']
+            check_collisions = config['check_collisions']
+            spawns = config['spawns']
+            special_jitter = config.get('special_jitter')
+            
+            player_grid_x = int(self.player.world_x // spacing)
+            player_grid_y = int(self.player.world_y // spacing)
+            spawn_range = int(self.spawn_radius // spacing) + (1 if spacing != self.object_spacing else 0)
+            
+            keys_to_remove = [key for key in entity_dict.keys()
+                            if abs(key[0] - player_grid_x) > spawn_range + 2
+                            or abs(key[1] - player_grid_y) > spawn_range + 2]
+            for key in keys_to_remove:
+                del entity_dict[key]
+            
+            for grid_y in range(player_grid_y - spawn_range, player_grid_y + spawn_range + 1):
+                for grid_x in range(player_grid_x - spawn_range, player_grid_x + spawn_range + 1):
+                    grid_key = (grid_x, grid_y)
+                    if grid_key in entity_dict:
+                        continue
+                    
+                    rnd = random.Random((grid_x * 73856093) ^ (grid_y * 19349663) ^ seed)
+                    spawn_chance = rnd.random()
+                    
+                    if spawn_chance >= max_spawn_chance:
+                        continue
+                    
+                    cell_center_x = grid_x * spacing
+                    cell_center_y = grid_y * spacing
+                    
+                    if special_jitter:
+                        special_result = special_jitter(rnd, cell_center_y)
+                        if special_result:
+                            jitter_x, jitter_y = special_result
+                        else:
+                            jitter_x = rnd.randint(-spacing // jitter_divisor, spacing // jitter_divisor)
+                            jitter_y = rnd.randint(-spacing // jitter_divisor, spacing // jitter_divisor)
+                    else:
+                        jitter_x = rnd.randint(-spacing // jitter_divisor, spacing // jitter_divisor)
+                        jitter_y = rnd.randint(-spacing // jitter_divisor, spacing // jitter_divisor)
+                    
+                    world_x = cell_center_x + jitter_x
+                    world_y = cell_center_y + jitter_y
+                    
+                    dxp = world_x - self.player.world_x
+                    dyp = world_y - self.player.world_y
+                    if math.hypot(dxp, dyp) > self.spawn_radius:
+                        continue
+                    if math.hypot(dxp, dyp) < min_distance:
+                        continue
+                    
+                    entity = None
+                    for threshold, spawn_func in spawns:
+                        if spawn_chance < threshold:
+                            entity = spawn_func(world_x, world_y)
+                            break
+                    
+                    if entity is None:
+                        continue
+                    
+                    if check_collisions:
+                        entity_rect = entity.get_rect()
+                        collision = False
+                        
+                        for island in self.islands.values():
+                            if entity_rect.colliderect(island.get_rect()):
+                                collision = True
+                                break
+                        
+                        if collision:
+                            continue
+                        
+                        if entity_dict == self.objects:
+                            if any(entity_rect.colliderect(o.get_rect()) for o in self.objects.values()):
+                                continue
+                        elif entity_dict == self.islands:
+                            if any(entity_rect.colliderect(i.get_rect()) for i in self.islands.values()):
+                                continue
+                    
+                    entity_dict[grid_key] = entity
 
     def check_collisions(self):
         player_rect = self.player.get_rect()
@@ -820,9 +778,7 @@ class Game:
 
             if not is_paused:
                 self.background.update(scroll_dx, scroll_dy, self.player.world_x, self.player.world_y)
-                self.spawn_islands_around_player()
-                self.spawn_objects_around_player()
-                self.spawn_decorations_around_player()
+                self.spawn_entities_around_player()
                 
                 if self.game_start_time is not None and not self.player.is_dead:
                     elapsed_time = self.get_elapsed_time_seconds()
