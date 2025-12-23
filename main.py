@@ -333,6 +333,20 @@ class Features:
     
     def reset_lives(self):
         self.lives = 3
+    
+    def coin_counter(self, screen, coins_collected):
+        coin_icon = self.objects_image.subsurface(pygame.FRect(74, 2, 18, 18)).convert_alpha()
+        
+        coin_x = 20
+        coin_y = 60
+        
+        screen.blit(coin_icon, (coin_x, coin_y))
+        
+        font = pygame.font.SysFont("verdana", 24)
+        coin_text = font.render(str(coins_collected), True, (255, 255, 255))
+        text_x = coin_x + 25
+        text_y = coin_y - 7
+        screen.blit(coin_text, (text_x, text_y))
 
 
 class Decorations:
@@ -379,6 +393,7 @@ class Game:
         
         self.score = 0
         self.coin_score = 0
+        self.coins_collected = 0
         self.game_start_time = None
         self.font = pygame.font.Font(None, 36)
        
@@ -678,6 +693,7 @@ class Game:
         self.player_speed = 0
         self.score = 0
         self.coin_score = 0
+        self.coins_collected = 0
         self.game_start_time = None
         self.show_scorecard = False
         self.pause_start_time = None
@@ -869,6 +885,7 @@ class Game:
                 coins_collected = self.check_coin_collection()
                 if coins_collected > 0:
                     self.coin_score += coins_collected * 10
+                    self.coins_collected += coins_collected
                 
                 if self.game_start_time is not None and not self.player.is_dead:
                     elapsed_time = self.get_elapsed_time_seconds()
@@ -913,6 +930,7 @@ class Game:
                 self.player.draw(self.screen)
             
             self.features.hearts(self.screen, self.invincible, self.invincible_start_time)
+            self.features.coin_counter(self.screen, self.coins_collected)
             
             self.font = pygame.font.SysFont("verdana", 24)
 
