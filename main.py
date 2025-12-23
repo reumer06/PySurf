@@ -342,7 +342,7 @@ class Features:
         
         screen.blit(coin_icon, (coin_x, coin_y))
         
-        font = pygame.font.SysFont("verdana", 24)
+        font = pygame.font.SysFont("verdana", 24,bold=True)
         coin_text = font.render(str(coins_collected), True, (255, 255, 255))
         text_x = coin_x + 25
         text_y = coin_y - 7
@@ -651,7 +651,7 @@ class Game:
         return False
     
     def check_coin_collection(self):
-        if self.player.is_dead:
+        if self.player.is_dead or self.invincible:
             return 0
         
         player_rect = self.player.get_rect()
