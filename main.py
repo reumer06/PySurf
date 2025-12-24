@@ -490,6 +490,7 @@ class Game:
         pygame.mouse.set_pos(self.WINDOW_WIDTH // 2, self.WINDOW_HEIGHT // 2)
    
     def spawn_entities_around_player(self):
+        # Build spawn configs; gate heart spawns on missing lives
         spawn_configs = [
             {
                 'dict': self.objects,
@@ -575,8 +576,12 @@ class Game:
                 'spawns': [
                     (1.0, lambda x, y: Coin(self.object_image, x, y))
                 ]
-            },
-            {
+            }
+        ]
+
+        current_lives = getattr(self.features, 'lives', 3)
+        if current_lives < 3:
+            spawn_configs.append({
                 'dict': self.hearts,
                 'spacing': self.heart_spacing,
                 'seed': 0xFEA7199,
@@ -587,8 +592,7 @@ class Game:
                 'spawns': [
                     (1.0, lambda x, y: Heart(self.object_image, x, y))
                 ]
-            }
-        ]
+            })
 
         for config in spawn_configs:
             entity_dict = config['dict']
