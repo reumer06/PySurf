@@ -205,6 +205,46 @@ class Coin:
         self.collected = True
 
 
+class Heart:
+    def __init__(self, image, world_x, world_y):
+        self.frames = [
+            image.subsurface(pygame.FRect(1096, 12, 44, 37)).convert_alpha(),
+            image.subsurface(pygame.FRect(1096, 76, 44, 37)).convert_alpha(),
+            image.subsurface(pygame.FRect(1096, 140, 44, 37)).convert_alpha(),
+            image.subsurface(pygame.FRect(1096, 204, 44, 37)).convert_alpha()
+        ]
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = 44
+        self.height = 37
+        self.animation_speed = 150
+        self.last_frame_time = 0
+        self.current_frame = 0
+        self.collected = False
+    
+    def draw(self, screen, offset_x, offset_y):
+        if self.collected:
+            return
+        
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        
+        if -self.width < screen_x < screen.get_width() and -self.height < screen_y < screen.get_height():
+            current_time = pygame.time.get_ticks()
+            if current_time - self.last_frame_time >= self.animation_speed:
+                self.current_frame = (self.current_frame + 1) % 4
+                self.last_frame_time = current_time
+            
+            frame = self.frames[self.current_frame]
+            screen.blit(frame, (screen_x, screen_y))
+    
+    def get_rect(self):
+        return pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+    
+    def collect(self):
+        self.collected = True
+
+
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -331,6 +371,13 @@ class Features:
             self.lives -= 1
         return self.lives
     
+    def add_life(self):
+        if not hasattr(self, 'lives'):
+            self.lives = 3
+        if self.lives < 3:
+            self.lives += 1
+        return self.lives
+    
     def reset_lives(self):
         self.lives = 3
     
@@ -418,9 +465,11 @@ class Game:
         self.islands = {}
         self.decorations = {}
         self.coins = {}
+        self.hearts = {}
         
         self.object_spacing = 300
         self.coin_spacing = 400
+        self.heart_spacing = 600
         self.island_spacing = 800
         self.decoration_spacing = 250
         self.spawn_radius = 1200
@@ -526,6 +575,18 @@ class Game:
                 'spawns': [
                     (1.0, lambda x, y: Coin(self.object_image, x, y))
                 ]
+            },
+            {
+                'dict': self.hearts,
+                'spacing': self.heart_spacing,
+                'seed': 0xFEA7199,
+                'max_spawn_chance': 0.10,
+                'min_distance': 250,
+                'jitter_divisor': 3,
+                'check_collisions': True,
+                'spawns': [
+                    (1.0, lambda x, y: Heart(self.object_image, x, y))
+                ]
             }
         ]
 
@@ -620,6 +681,13 @@ class Game:
                                 continue
                             if any(entity_rect.colliderect(c.get_rect()) for c in self.coins.values()):
                                 continue
+                        elif entity_dict == self.hearts:
+                            if any(entity_rect.colliderect(o.get_rect()) for o in self.objects.values()):
+                                continue
+                            if any(entity_rect.colliderect(d.get_rect()) for d in self.decorations.values()):
+                                continue
+                            if any(entity_rect.colliderect(h.get_rect()) for h in self.hearts.values()):
+                                continue
                     
                     entity_dict[grid_key] = entity
 
@@ -666,6 +734,22 @@ class Game:
         
         return coins_collected
     
+    def check_heart_collection(self):
+        if self.player.is_dead:
+            return 0
+        
+        player_rect = self.player.get_rect()
+        hearts_collected = 0
+        
+        for heart in self.hearts.values():
+            if not heart.collected:
+                heart_rect = heart.get_rect()
+                if player_rect.colliderect(heart_rect):
+                    heart.collect()
+                    hearts_collected += 1
+        
+        return hearts_collected
+    
     def restart_game(self):
         self.player = Player(
             join('resources', 'ski', 'player.png'),
@@ -688,6 +772,7 @@ class Game:
         self.islands = {}
         self.decorations = {}
         self.coins = {}
+        self.hearts = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
         self.player_speed = 0
@@ -887,6 +972,11 @@ class Game:
                     self.coin_score += coins_collected * 10
                     self.coins_collected += coins_collected
                 
+                hearts_collected = self.check_heart_collection()
+                if hearts_collected > 0:
+                    for _ in range(hearts_collected):
+                        self.features.add_life()
+                
                 if self.game_start_time is not None and not self.player.is_dead:
                     elapsed_time = self.get_elapsed_time_seconds()
                     self.score = int(elapsed_time) + self.coin_score
@@ -919,6 +1009,8 @@ class Game:
                 decoration.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for coin in self.coins.values():
                 coin.draw(self.screen, self.background.offset_x, self.background.offset_y)
+            for heart in self.hearts.values():
+                heart.draw(self.screen, self.background.offset_x, self.background.offset_y)
             for obj in self.objects.values():
                 obj.draw(self.screen, self.background.offset_x, self.background.offset_y)
 
