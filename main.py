@@ -247,14 +247,6 @@ class Heart:
 
 class AnimatedObject:
     def __init__(self, image, world_x, world_y, shrink_factor=0.2, frame_coords=None):
-        if frame_coords is None:
-            frame_coords = [
-                (1100, 257, 40, 54),
-                (1101, 324, 41, 54),
-                (1102, 385, 40, 55),
-                (1103, 451, 38, 53)
-            ]
-        
         self.frames = [
             image.subsurface(pygame.FRect(*coords)).convert_alpha()
             for coords in frame_coords
@@ -549,11 +541,9 @@ class Game:
                 'check_collisions': True,
                 'spawns': [
                     (0.045, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1100, 257, 40, 54), (1101, 324, 41, 54), (1102, 385, 40, 55), (1103, 451, 38, 53)])),
-                    (0.060, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
                     (0.075, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1433, 41, 16, 14), (1429, 100, 23, 22), (1422, 155, 34, 33), (1422, 222, 32, 29)])),
-                    (0.090, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1490, 47, 29, 10), (1486, 108, 34, 12), (1487, 169, 35, 15), (1486, 232, 34, 15)])),
-                    (0.092, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
                     (0.11, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
+                    (0.092, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
                     (0.13, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
                     (0.15, lambda x, y: Object(self.object_image, 449, 68, 65, 56, x, y)),
                     (0.17, lambda x, y: Object(self.object_image, 512, 77, 63, 47, x, y)),
@@ -573,7 +563,7 @@ class Game:
                     (0.45, lambda x, y: Object(self.object_image, 192, 86, 61, 34, x, y)),
                     (0.47, lambda x, y: Object(self.object_image, 1536, 193, 62, 60, x, y)),
                     (0.49, lambda x, y: Object(self.object_image,1611,210,40,40,x,y)),
-                    (0.50, lambda x, y: Object(self.object_image,1644,214,62,36,x,y)),
+                    (0.50, lambda x, y: Object(self.object_image,1665,214,62,36,x,y)),
                     (0.505, lambda x,y: Object(self.object_image,1742,197,34,57,x,y)),
                     (1.0, lambda x, y: Object(self.object_image, 900, 18, 51, 37, x, y))
                     
@@ -615,9 +605,11 @@ class Game:
                 'jitter_divisor': 3,
                 'check_collisions': False,
                 'spawns': [
-                    (0.06, lambda x, y: Decorations(self.object_image, 388, 385, 24, 30, x, y)),
-                    (0.12, lambda x, y: Decorations(self.object_image, 450, 392, 27, 22, x, y)),
-                    (0.18, lambda x, y: Decorations(self.object_image, 480, 395, 31, 19, x, y)),
+                    (0.06, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
+                    (0.090, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1490, 47, 29, 10), (1486, 108, 34, 12), (1487, 169, 35, 15), (1486, 232, 34, 15)])),
+                    (0.10, lambda x, y: Decorations(self.object_image, 388, 385, 24, 30, x, y)),
+                    (0.16, lambda x, y: Decorations(self.object_image, 450, 392, 27, 22, x, y)),
+                    (0.22, lambda x, y: Decorations(self.object_image, 480, 395, 31, 19, x, y)),
                     (1.0, lambda x, y: Decorations(self.object_image, 418, 392, 28, 21, x, y))
                 ]
             },
