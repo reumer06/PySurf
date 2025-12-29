@@ -246,17 +246,23 @@ class Heart:
 
 
 class AnimatedObstacle:
-    def __init__(self, image, world_x, world_y, shrink_factor=0.2):
+    def __init__(self, image, world_x, world_y, shrink_factor=0.2, frame_coords=None):
+        if frame_coords is None:
+            frame_coords = [
+                (1100, 257, 40, 54),
+                (1101, 324, 41, 54),
+                (1102, 385, 40, 55),
+                (1103, 451, 38, 53)
+            ]
+        
         self.frames = [
-            image.subsurface(pygame.FRect(1100, 257, 40, 54)).convert_alpha(),
-            image.subsurface(pygame.FRect(1101, 324, 41, 54)).convert_alpha(),
-            image.subsurface(pygame.FRect(1102, 385, 40, 55)).convert_alpha(),
-            image.subsurface(pygame.FRect(1103, 451, 38, 53)).convert_alpha()
+            image.subsurface(pygame.FRect(*coords)).convert_alpha()
+            for coords in frame_coords
         ]
         self.world_x = world_x
         self.world_y = world_y
-        self.width = 41
-        self.height = 55
+        self.width = max(coord[2] for coord in frame_coords)
+        self.height = max(coord[3] for coord in frame_coords)
         self.shrink_factor = shrink_factor
         self.animation_speed = 200
         self.last_frame_time = 0
@@ -542,7 +548,8 @@ class Game:
                 'jitter_divisor': 3,
                 'check_collisions': True,
                 'spawns': [
-                    (0.005, lambda x, y: AnimatedObstacle(self.object_image, x, y)),
+                    (0.005, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1100, 257, 40, 54), (1101, 324, 41, 54), (1102, 385, 40, 55), (1103, 451, 38, 53)])),
+                    (0.008, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
                     (0.01, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
                     (0.03, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
                     (0.06, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
