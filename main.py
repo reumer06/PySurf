@@ -754,24 +754,13 @@ class Game:
         player_rect = self.player.get_rect()
         
         for obj in self.objects.values():
-            if isinstance(obj, AnimatedObject):
-                obj_rect = obj.get_rect()
-                dx = abs(player_rect.centerx - obj_rect.centerx)
-                dy = abs(player_rect.centery - obj_rect.centery)
-                
-                if dx < 200 and dy < 200:
-                    if player_rect.colliderect(obj_rect):
-                        return 'instant_death'
-        
-        for obj in self.objects.values():
-            if not isinstance(obj, AnimatedObject):
-                obj_rect = obj.get_rect()
-                dx = abs(player_rect.centerx - obj_rect.centerx)
-                dy = abs(player_rect.centery - obj_rect.centery)
-                
-                if dx < 200 and dy < 200:
-                    if player_rect.colliderect(obj_rect):
-                        return 'normal'
+            obj_rect = obj.get_rect()
+            dx = abs(player_rect.centerx - obj_rect.centerx)
+            dy = abs(player_rect.centery - obj_rect.centery)
+            
+            if dx < 200 and dy < 200:
+                if player_rect.colliderect(obj_rect):
+                    return 'normal'
         
         for island in self.islands.values():
             island_rect = island.get_rect()
