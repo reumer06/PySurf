@@ -952,7 +952,6 @@ class Game:
     def run(self):
         while self.running:
             dt = self.clock.tick(64) / 1000.0
-            previously_paused = self.show_scorecard
             
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -981,25 +980,12 @@ class Game:
             moving_right = False
             is_paused = False
 
-            if keys[pygame.K_w]:
-                self.player_speed = 0
-                dy = 0
-                is_paused = True
-            else:
-                if self.player_speed < self.max_player_speed:
-                    self.player_speed += self.acceleration
-                dy = self.player_speed
-                
-                if self.game_start_time is None and not self.player.is_dead:
-                    self.game_start_time = pygame.time.get_ticks()
-
-            self.show_scorecard = is_paused
-            if self.show_scorecard and not previously_paused:
-                self.pause_start_time = pygame.time.get_ticks()
-            elif not self.show_scorecard and previously_paused and self.pause_start_time is not None:
-                if self.game_start_time is not None:
-                    self.pause_accumulated += pygame.time.get_ticks() - self.pause_start_time
-                self.pause_start_time = None
+            if self.player_speed < self.max_player_speed:
+                self.player_speed += self.acceleration
+            dy = self.player_speed
+            
+            if self.game_start_time is None and not self.player.is_dead:
+                self.game_start_time = pygame.time.get_ticks()
 
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
