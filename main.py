@@ -875,30 +875,6 @@ class Game:
         else:
             return 0, False, False
 
-    def draw_scorecard(self):
-        overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))
-        self.screen.blit(overlay, (0, 0))
-
-        body_font = pygame.font.Font(None, 40)
-        hint_font = pygame.font.Font(None, 30)
-
-        center_x = self.WINDOW_WIDTH // 2
-        center_y = self.WINDOW_HEIGHT // 2
-
-        score_value = body_font.render(f'Score: {self.score}', True, (235, 240, 255))
-        score_rect = score_value.get_rect(center=(center_x, center_y - 30))
-        self.screen.blit(score_value, score_rect)
-
-        elapsed_seconds = int(self.get_elapsed_time_seconds())
-        time_value = body_font.render(f'Time: {elapsed_seconds}s', True, (235, 240, 255))
-        time_rect = time_value.get_rect(center=(center_x, center_y + 20))
-        self.screen.blit(time_value, time_rect)
-
-        hint = hint_font.render('Release W to resume surfing', True, (215, 225, 240))
-        hint_rect = hint.get_rect(center=(center_x, center_y + 90))
-        self.screen.blit(hint, hint_rect)
-    
     def draw_game_over_screen(self):
         overlay = pygame.Surface((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 200))
@@ -1031,7 +1007,7 @@ class Game:
                 
                 coins_collected = self.check_coin_collection()
                 if coins_collected > 0:
-                    self.coin_score += coins_collected * 10
+                    self.coin_score += coins_collected
                     self.coins_collected += coins_collected
                 
                 hearts_collected = self.check_heart_collection()
