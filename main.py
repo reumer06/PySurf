@@ -570,7 +570,11 @@ class Game:
                     (0.46, lambda x, y: Object(self.object_image, 3, 70, 56, 53, x, y)),
                     (0.47, lambda x, y: Object(self.object_image, 65, 68, 60, 57, x, y)),
                     (0.48, lambda x, y: Object(self.object_image, 192, 86, 61, 34, x, y)),
+                    (0.50,lambda x, y: Object(self.object_image,1611,210,404,40,x,y)),
+                    (0.51,lambda x, y: Object(self.object_image,1644,214,62,36,x,y)),
+                    (0.49, lambda x, y: Object(self.object_image, 1536, 193, 62, 60, x, y)),
                     (1.0, lambda x, y: Object(self.object_image, 900, 18, 51, 37, x, y))
+                    
                 ],
                 'special_jitter': lambda rnd, cell_y: (
                     (rnd.randint(-100, 100), 0)
