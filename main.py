@@ -741,13 +741,24 @@ class Game:
         player_rect = self.player.get_rect()
         
         for obj in self.objects.values():
-            obj_rect = obj.get_rect()
-            dx = abs(player_rect.centerx - obj_rect.centerx)
-            dy = abs(player_rect.centery - obj_rect.centery)
-            
-            if dx < 200 and dy < 200:
-                if player_rect.colliderect(obj_rect):
-                    return True
+            if isinstance(obj, AnimatedObstacle):
+                obj_rect = obj.get_rect()
+                dx = abs(player_rect.centerx - obj_rect.centerx)
+                dy = abs(player_rect.centery - obj_rect.centery)
+                
+                if dx < 200 and dy < 200:
+                    if player_rect.colliderect(obj_rect):
+                        return 'instant_death'
+        
+        for obj in self.objects.values():
+            if not isinstance(obj, AnimatedObstacle):
+                obj_rect = obj.get_rect()
+                dx = abs(player_rect.centerx - obj_rect.centerx)
+                dy = abs(player_rect.centery - obj_rect.centery)
+                
+                if dx < 200 and dy < 200:
+                    if player_rect.colliderect(obj_rect):
+                        return 'normal'
         
         for island in self.islands.values():
             island_rect = island.get_rect()
@@ -756,11 +767,11 @@ class Game:
             
             if dx < 300 and dy < 300:
                 if player_rect.colliderect(island_rect):
-                    return True
+                    return 'normal'
         
         for island in self.islands.values():
             if player_rect.colliderect(island.get_rect()):
-                return True
+                return 'normal'
         
         return False
     
@@ -1032,15 +1043,24 @@ class Game:
                         self.invincible = False
                         self.invincible_start_time = None
 
-                if self.check_collisions() and not self.player.is_dead and not self.invincible:
-                    remaining_lives = self.features.lose_life()
-                    self.invincible = True
-                    self.invincible_start_time = pygame.time.get_ticks()
-                    if remaining_lives == 0:
+                collision_type = self.check_collisions()
+                if collision_type and not self.player.is_dead:
+                    if collision_type == 'instant_death':
+                        # Instant death from AnimatedObstacle - ignore invincibility
                         self.player.die()
                         self.death_time = pygame.time.get_ticks()
                         self.final_score = self.score
                         self.final_time = int(self.get_elapsed_time_seconds())
+                    elif collision_type == 'normal' and not self.invincible:
+                        # Normal collision damage
+                        remaining_lives = self.features.lose_life()
+                        self.invincible = True
+                        self.invincible_start_time = pygame.time.get_ticks()
+                        if remaining_lives == 0:
+                            self.player.die()
+                            self.death_time = pygame.time.get_ticks()
+                            self.final_score = self.score
+                            self.final_time = int(self.get_elapsed_time_seconds())
 
             if self.player.is_dead and self.death_time and not self.show_game_over:
                 elapsed_time = (pygame.time.get_ticks() - self.death_time) / 1000.0
