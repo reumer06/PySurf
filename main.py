@@ -614,9 +614,9 @@ class Game:
                 'jitter_divisor': 3,
                 'check_collisions': False,
                 'spawns': [
-                    (0.075, lambda x, y: Decorations(self.object_image, 388, 385, 24, 30, x, y)),
-                    (0.15, lambda x, y: Decorations(self.object_image, 450, 392, 27, 22, x, y)),
-                    (0.225, lambda x, y: Decorations(self.object_image, 480, 395, 31, 19, x, y)),
+                    (0.10, lambda x, y: Decorations(self.object_image, 388, 385, 24, 30, x, y)),
+                    (0.20, lambda x, y: Decorations(self.object_image, 450, 392, 27, 22, x, y)),
+                    (0.28, lambda x, y: Decorations(self.object_image, 480, 395, 31, 19, x, y)),
                     (1.0, lambda x, y: Decorations(self.object_image, 418, 392, 28, 21, x, y))
                 ]
             },
