@@ -473,9 +473,10 @@ class Game:
         self.WINDOW_WIDTH = display_info.current_w
         self.WINDOW_HEIGHT = display_info.current_h
         
-        self.player_speed = 0
-        self.max_player_speed = 5
-        self.acceleration = 0.07    
+        self.player_speed = 4.0
+        self.min_player_speed = 4.0
+        self.max_player_speed = 8.0
+        self.speed_ramp_duration = 15.0
         self.screen = pygame.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT), pygame.FULLSCREEN | pygame.HWSURFACE | pygame.DOUBLEBUF)
         pygame.display.set_caption('Py Surf')
         self.clock = pygame.time.Clock()
@@ -834,7 +835,7 @@ class Game:
         self.hearts = {}
         self.last_spawn_pos = (0, 0)
         self.death_time = None
-        self.player_speed = 0
+        self.player_speed = 4.0
         self.score = 0
         self.coin_score = 0
         self.coins_collected = 0
@@ -980,25 +981,41 @@ class Game:
             moving_right = False
             is_paused = False
 
-            if self.player_speed < self.max_player_speed:
-                self.player_speed += self.acceleration
-            dy = self.player_speed
-            
             if self.game_start_time is None and not self.player.is_dead:
-                self.game_start_time = pygame.time.get_ticks()
+                dy = 0
+                self.player_speed = self.min_player_speed
+            elif self.game_start_time is not None and not self.player.is_dead:
+                elapsed_seconds = self.get_elapsed_time_seconds()
+                if elapsed_seconds < self.speed_ramp_duration:
+                    progress = min(elapsed_seconds / self.speed_ramp_duration, 1.0)
+                    self.player_speed = self.min_player_speed + (self.max_player_speed - self.min_player_speed) * progress
+                else:
+                    self.player_speed = self.max_player_speed
+                dy = self.player_speed
+            else:
+                dy = 0
 
             if keys[pygame.K_a] and not keys[pygame.K_d]:
                 dx = -5
                 moving_left = True
+                if self.game_start_time is None and not self.player.is_dead:
+                    self.game_start_time = pygame.time.get_ticks()
+                    dy = self.min_player_speed
             elif keys[pygame.K_d] and not keys[pygame.K_a]:
                 dx = 5
                 moving_right = True
+                if self.game_start_time is None and not self.player.is_dead:
+                    self.game_start_time = pygame.time.get_ticks()
+                    dy = self.min_player_speed
             else:
                 mouse_dx, mouse_left, mouse_right = self.get_mouse_input()
                 if mouse_dx != 0 or mouse_left or mouse_right:
                     dx = mouse_dx
                     moving_left = mouse_left
                     moving_right = mouse_right
+                    if self.game_start_time is None and not self.player.is_dead:
+                        self.game_start_time = pygame.time.get_ticks()
+                        dy = self.min_player_speed
 
             scroll_dx, scroll_dy = self.player.update(
                 dx, dy,
