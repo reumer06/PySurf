@@ -245,6 +245,47 @@ class Heart:
         self.collected = True
 
 
+class AnimatedObstacle:
+    def __init__(self, image, world_x, world_y, shrink_factor=0.2):
+        self.frames = [
+            image.subsurface(pygame.FRect(1100, 257, 40, 54)).convert_alpha(),
+            image.subsurface(pygame.FRect(1101, 324, 41, 54)).convert_alpha(),
+            image.subsurface(pygame.FRect(1102, 385, 40, 55)).convert_alpha(),
+            image.subsurface(pygame.FRect(1103, 451, 38, 53)).convert_alpha()
+        ]
+        self.world_x = world_x
+        self.world_y = world_y
+        self.width = 41
+        self.height = 55
+        self.shrink_factor = shrink_factor
+        self.animation_speed = 200
+        self.last_frame_time = 0
+        self.current_frame = 0
+        self.collision_rect = None
+    
+    def draw(self, screen, offset_x, offset_y):
+        screen_x = self.world_x - offset_x
+        screen_y = self.world_y - offset_y
+        
+        if -self.width < screen_x < screen.get_width() and -self.height < screen_y < screen.get_height():
+            current_time = pygame.time.get_ticks()
+            if current_time - self.last_frame_time >= self.animation_speed:
+                self.current_frame = (self.current_frame + 1) % 4
+                self.last_frame_time = current_time
+            
+            frame = self.frames[self.current_frame]
+            screen.blit(frame, (screen_x, screen_y))
+    
+    def get_rect(self):
+        if self.collision_rect is None:
+            rect = pygame.FRect(self.world_x, self.world_y, self.width, self.height)
+            shrink_x = rect.width * self.shrink_factor
+            shrink_y = rect.height * self.shrink_factor
+            rect.inflate_ip(-shrink_x, -shrink_y)
+            self.collision_rect = rect
+        return self.collision_rect
+
+
 class Player:
     def __init__(self, image_path, sprite_x, sprite_y, sprite_x2, sprite_y2, sprite_x3, sprite_y3, width, height, start_x, start_y):
         self.image = pygame.image.load(image_path).convert_alpha()
@@ -501,6 +542,7 @@ class Game:
                 'jitter_divisor': 3,
                 'check_collisions': True,
                 'spawns': [
+                    (0.005, lambda x, y: AnimatedObstacle(self.object_image, x, y)),
                     (0.01, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
                     (0.03, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
                     (0.06, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
