@@ -245,7 +245,7 @@ class Heart:
         self.collected = True
 
 
-class AnimatedObstacle:
+class AnimatedObject:
     def __init__(self, image, world_x, world_y, shrink_factor=0.2, frame_coords=None):
         if frame_coords is None:
             frame_coords = [
@@ -547,33 +547,33 @@ class Game:
                 'jitter_divisor': 3,
                 'check_collisions': True,
                 'spawns': [
-                    (0.015, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1100, 257, 40, 54), (1101, 324, 41, 54), (1102, 385, 40, 55), (1103, 451, 38, 53)])),
-                    (0.020, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
-                    (0.025, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1433, 41, 16, 14), (1429, 100, 23, 22), (1422, 155, 34, 33), (1422, 222, 32, 29)])),
-                    (0.030, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1490, 47, 29, 10), (1486, 108, 34, 12), (1487, 169, 35, 15), (1486, 232, 34, 15)])),
+                    (0.045, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1100, 257, 40, 54), (1101, 324, 41, 54), (1102, 385, 40, 55), (1103, 451, 38, 53)])),
+                    (0.060, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
+                    (0.075, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1433, 41, 16, 14), (1429, 100, 23, 22), (1422, 155, 34, 33), (1422, 222, 32, 29)])),
+                    (0.090, lambda x, y: AnimatedObject(self.object_image, x, y, 0.2, [(1490, 47, 29, 10), (1486, 108, 34, 12), (1487, 169, 35, 15), (1486, 232, 34, 15)])),
                     (0.01, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
-                    (0.03, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
-                    (0.06, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
-                    (0.09, lambda x, y: Object(self.object_image, 449, 68, 65, 56, x, y)),
-                    (0.12, lambda x, y: Object(self.object_image, 512, 77, 63, 47, x, y)),
-                    (0.15, lambda x, y: Object(self.object_image, 572, 60, 66, 69, x, y)),
-                    (0.18, lambda x, y: Object(self.object_image, 641, 71, 62, 56, x, y)),
-                    (0.21, lambda x, y: Object(self.object_image, 701, 65, 55, 66, x, y)),
-                    (0.24, lambda x, y: Object(self.object_image, 382, 16, 64, 46, x, y)),
-                    (0.27, lambda x, y: Object(self.object_image, 518, 0, 48, 64, x, y)),
-                    (0.30, lambda x, y: Object(self.object_image, 584, 0, 51, 64, x, y)),
-                    (0.33, lambda x, y: Object(self.object_image, 453, 18, 58, 43, x, y)),
-                    (0.36, lambda x, y: Object(self.object_image, 645, 4, 62, 52, x, y)),
-                    (0.39, lambda x, y: Object(self.object_image, 708, 10, 51, 47, x, y)),
-                    (0.42, lambda x, y: Object(self.object_image, 768, 9, 60, 47, x, y)),
-                    (0.45, lambda x, y: Object(self.object_image, 832, 10, 62, 49, x, y)),
-                    (0.46, lambda x, y: Object(self.object_image, 3, 70, 56, 53, x, y)),
-                    (0.47, lambda x, y: Object(self.object_image, 65, 68, 60, 57, x, y)),
-                    (0.48, lambda x, y: Object(self.object_image, 192, 86, 61, 34, x, y)),
-                    (0.49, lambda x, y: Object(self.object_image, 1536, 193, 62, 60, x, y)),
-                    (0.50,lambda x, y: Object(self.object_image,1611,210,404,40,x,y)),
+                    (0.10, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
+                    (0.15, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
+                    (0.20, lambda x, y: Object(self.object_image, 449, 68, 65, 56, x, y)),
+                    (0.25, lambda x, y: Object(self.object_image, 512, 77, 63, 47, x, y)),
+                    (0.30, lambda x, y: Object(self.object_image, 572, 60, 66, 69, x, y)),
+                    (0.33, lambda x, y: Object(self.object_image, 641, 71, 62, 56, x, y)),
+                    (0.36, lambda x, y: Object(self.object_image, 701, 65, 55, 66, x, y)),
+                    (0.39, lambda x, y: Object(self.object_image, 382, 16, 64, 46, x, y)),
+                    (0.42, lambda x, y: Object(self.object_image, 518, 0, 48, 64, x, y)),
+                    (0.44, lambda x, y: Object(self.object_image, 584, 0, 51, 64, x, y)),
+                    (0.46, lambda x, y: Object(self.object_image, 453, 18, 58, 43, x, y)),
+                    (0.47, lambda x, y: Object(self.object_image, 645, 4, 62, 52, x, y)),
+                    (0.48, lambda x, y: Object(self.object_image, 708, 10, 51, 47, x, y)),
+                    (0.49, lambda x, y: Object(self.object_image, 768, 9, 60, 47, x, y)),
+                    (0.50, lambda x, y: Object(self.object_image, 832, 10, 62, 49, x, y)),
+                    (0.505, lambda x, y: Object(self.object_image, 3, 70, 56, 53, x, y)),
+                    (0.507, lambda x, y: Object(self.object_image, 65, 68, 60, 57, x, y)),
+                    (0.508, lambda x, y: Object(self.object_image, 192, 86, 61, 34, x, y)),
+                    (0.509, lambda x, y: Object(self.object_image, 1536, 193, 62, 60, x, y)),
+                    (0.5095,lambda x, y: Object(self.object_image,1611,210,40,40,x,y)),
                     (0.51,lambda x, y: Object(self.object_image,1644,214,62,36,x,y)),
-                    (0.52,lambda x,y: Object(self.object_image,1742,197,34,57,x,y))
+                    (0.515,lambda x,y: Object(self.object_image,1742,197,34,57,x,y)),
                     (1.0, lambda x, y: Object(self.object_image, 900, 18, 51, 37, x, y))
                     
                 ],
@@ -754,7 +754,7 @@ class Game:
         player_rect = self.player.get_rect()
         
         for obj in self.objects.values():
-            if isinstance(obj, AnimatedObstacle):
+            if isinstance(obj, AnimatedObject):
                 obj_rect = obj.get_rect()
                 dx = abs(player_rect.centerx - obj_rect.centerx)
                 dy = abs(player_rect.centery - obj_rect.centery)
@@ -764,7 +764,7 @@ class Game:
                         return 'instant_death'
         
         for obj in self.objects.values():
-            if not isinstance(obj, AnimatedObstacle):
+            if not isinstance(obj, AnimatedObject):
                 obj_rect = obj.get_rect()
                 dx = abs(player_rect.centerx - obj_rect.centerx)
                 dy = abs(player_rect.centery - obj_rect.centery)
