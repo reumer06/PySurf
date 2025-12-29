@@ -537,7 +537,6 @@ class Game:
         pygame.mouse.set_pos(self.WINDOW_WIDTH // 2, self.WINDOW_HEIGHT // 2)
    
     def spawn_entities_around_player(self):
-        # Build spawn configs; gate heart spawns on missing lives
         spawn_configs = [
             {
                 'dict': self.objects,
@@ -551,6 +550,7 @@ class Game:
                     (0.015, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1100, 257, 40, 54), (1101, 324, 41, 54), (1102, 385, 40, 55), (1103, 451, 38, 53)])),
                     (0.020, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1367, 39, 34, 20), (1365, 84, 34, 39), (1362, 155, 35, 31), (1360, 230, 36, 21)])),
                     (0.025, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1433, 41, 16, 14), (1429, 100, 23, 22), (1422, 155, 34, 33), (1422, 222, 32, 29)])),
+                    (0.030, lambda x, y: AnimatedObstacle(self.object_image, x, y, 0.2, [(1490, 47, 29, 10), (1486, 108, 34, 12), (1487, 169, 35, 15), (1486, 232, 34, 15)])),
                     (0.01, lambda x, y: Animations(self.object_image, 1805, 193, 35, 54, 1858, 197, 59, 59, x, y)),
                     (0.03, lambda x, y: Object(self.object_image, 128, 64, 64, 64, x, y)),
                     (0.06, lambda x, y: Object(self.object_image, 386, 76, 60, 47, x, y)),
@@ -1054,13 +1054,11 @@ class Game:
                 collision_type = self.check_collisions()
                 if collision_type and not self.player.is_dead:
                     if collision_type == 'instant_death':
-                        # Instant death from AnimatedObstacle - ignore invincibility
                         self.player.die()
                         self.death_time = pygame.time.get_ticks()
                         self.final_score = self.score
                         self.final_time = int(self.get_elapsed_time_seconds())
                     elif collision_type == 'normal' and not self.invincible:
-                        # Normal collision damage
                         remaining_lives = self.features.lose_life()
                         self.invincible = True
                         self.invincible_start_time = pygame.time.get_ticks()
