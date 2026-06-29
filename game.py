@@ -568,7 +568,8 @@ class Game:
         self.coins_collected = 0
         self.game_start_time = None
         self.font = pygame.font.Font(None, 36)
-        self.gamesound = pygame.mixer.Sound("resources/gamesound.mp3")
+        self.gamesound = pygame.mixer.Sound("resources/audio/gamesound.mp3")
+        self.gamesound.set_volume(0.5)
 
         self.background = Background(
             join("resources", "surf", "bg.png"), self.WINDOW_WIDTH, self.WINDOW_HEIGHT
