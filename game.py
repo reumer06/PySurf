@@ -570,8 +570,11 @@ class Game:
         self.font = pygame.font.Font(None, 36)
         self.gamesound = pygame.mixer.Sound("resources/audio/gamesound.mp3")
         self.coin_sound = pygame.mixer.Sound("resources/audio/coin.mp3")
+        self.heart_sound = pygame.mixer.Sound("resources/audio/heart.mp3")
         self.gamesound.set_volume(0.5)
         self.coin_sound.set_volume(0.3)
+        self.heart_sound.set_volume(0.3)
+        
         self.background = Background(
             join("resources", "surf", "bg.png"), self.WINDOW_WIDTH, self.WINDOW_HEIGHT
         )
@@ -1140,6 +1143,7 @@ class Game:
                 heart_rect = heart.get_rect()
                 if player_rect.colliderect(heart_rect):
                     heart.collect()
+                    self.heart_sound.play()
                     hearts_collected += 1
 
         return hearts_collected
